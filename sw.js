@@ -1,10 +1,21 @@
 // Najpierw sieć (aby dostać aktualizacje), bez internetu kopia z pamięci.
-const C = 'calipp-1';
-const FILES = ['./','index.html','data.js','app.js','manifest.json','icon-192.png','icon-512.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
+const C = 'calipp-2';
+const FILES = ['./','index.html','data.js','app.js','ui.js','manifest.json','icon-192.png','icon-512.png'];
+const FONT = 'https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap';
+// czcionka pikselowa też musi być dostępna offline
+async function cacheFont(c) {
+  const r = await fetch(FONT);
+  const css = await r.clone().text();
+  await c.put(FONT, r);
+  await c.addAll([...css.matchAll(/url\((https:[^)]+)\)/g)].map(m => m[1]));
+}
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(C).then(async c => { await c.addAll(FILES); await cacheFont(c).catch(() => {}); }));
+  self.skipWaiting();
+});
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  if (e.request.method !== 'GET' || ![location.origin, 'https://fonts.googleapis.com', 'https://fonts.gstatic.com'].includes(new URL(e.request.url).origin)) return;
   e.respondWith(fetch(e.request).then(r => {
     if (r.ok) { const copy = r.clone(); caches.open(C).then(c => c.put(e.request, copy)); }
     return r;

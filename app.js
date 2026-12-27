@@ -15,7 +15,7 @@ try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 if (!db) db = DEFAULTS();
 const save = () => {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
-  catch (e) { alert('Nie udało się zapisać danych w telefonie.'); }
+  catch (e) { say('Nie udało się zapisać danych w telefonie.'); }
 };
 const exById = id => db.exercises.find(e => e.id === id);
 const planById = id => db.plans.find(p => p.id === id);
@@ -52,11 +52,18 @@ let tab = 'today';
 const main = $('#main');
 
 function render() {
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  ({today, plans, exercises, history})[tab]();
+  document.querySelectorAll('#drawer [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  ({today, calendar, plans, exercises, history, profile})[tab]();
   window.scrollTo(0,0);
 }
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
+const drawer = $('#drawer');
+$('#menu').innerHTML = sprite('menu');
+$('#menu').onclick = () => drawer.hidden = false;
+drawer.onclick = e => {
+  const b = e.target.closest('[data-tab]');
+  if (b) { tab = b.dataset.tab; render(); }
+  if (b || e.target === drawer) drawer.hidden = true;
+};
 
 function planSummary(p) {
   const sets = p.items.reduce((a,i) => a + i.sets, 0);
@@ -116,13 +123,13 @@ function editPlan(orig) {
     $('#addEx').onclick = () => { p.items.push({ex: db.exercises[0].id, sets: 3, target: 10, rest: 60}); draw(); };
     $('#save').onclick = () => {
       p.name = p.name.trim();
-      if (!p.name || !p.items.length) return alert('Podaj nazwę i dodaj co najmniej jedno ćwiczenie.');
+      if (!p.name || !p.items.length) return say('Podaj nazwę i dodaj co najmniej jedno ćwiczenie.');
       if (orig) db.plans[db.plans.indexOf(orig)] = p; else db.plans.push(p);
       save(); render();
     };
     $('#cancel').onclick = render;
-    if (orig) $('#remove').onclick = () => {
-      if (!confirm('Usunąć ten plan?')) return;
+    if (orig) $('#remove').onclick = async () => {
+      if (!await ask('Usunąć ten plan?', 'Usuń')) return;
       db.plans.splice(db.plans.indexOf(orig), 1);
       for (const d in db.week) if (db.week[d] === orig.id) db.week[d] = '';
       save(); render();
@@ -151,15 +158,15 @@ function editExercise(orig) {
   window.scrollTo(0,0);
   $('#save').onclick = () => {
     const data = {name: $('#name').value.trim(), cat: $('#cat').value, type: $('#type').value, desc: $('#desc').value.trim()};
-    if (!data.name) return alert('Podaj nazwę.');
+    if (!data.name) return say('Podaj nazwę.');
     if (orig) Object.assign(orig, data); else db.exercises.push({id: uid(), ...data});
     save(); render();
   };
   $('#cancel').onclick = render;
-  if (orig) $('#remove').onclick = () => {
+  if (orig) $('#remove').onclick = async () => {
     const used = db.plans.filter(p => p.items.some(i => i.ex === orig.id));
-    if (used.length) return alert('Najpierw usuń to ćwiczenie z planów: ' + used.map(p => p.name).join(', '));
-    if (!confirm('Usunąć to ćwiczenie?')) return;
+    if (used.length) return say('Najpierw usuń to ćwiczenie z planów: ' + used.map(p => p.name).join(', '));
+    if (!await ask('Usunąć to ćwiczenie?', 'Usuń')) return;
     db.exercises.splice(db.exercises.indexOf(orig), 1);
     save(); render();
   };
@@ -177,8 +184,8 @@ function history() {
       <div class="btns"><button id="exp">Eksportuj dane</button><button id="imp">Importuj dane</button></div>
       <input type="file" id="file" accept=".json,application/json" hidden>
       <label class="row">Dźwięki<input type="checkbox" id="sound" ${db.sound ? 'checked' : ''}></label></div>`;
-  main.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-    if (!confirm('Usunąć ten wpis?')) return;
+  main.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    if (!await ask('Usunąć ten wpis?', 'Usuń')) return;
     db.history = db.history.filter(h => h.date !== +b.dataset.del); save(); render();
   });
   $('#sound').onchange = e => { db.sound = e.target.checked; save(); SND.next(); };
@@ -200,14 +207,15 @@ function history() {
         d.history.every(h => [h.date,h.secs,h.done,h.total].every(Number.isFinite) &&
           h.log.every(l => [l.set,l.target,l.secs].every(Number.isFinite) && ['s','powt.'].includes(l.unit)));
       if (!ok) throw 0;
-      if (!confirm('Zastąpić obecne dane danymi z pliku?')) return;
+      if (!await ask('Zastąpić obecne dane danymi z pliku?', 'Zastąp')) return;
       db = d; save(); render();
-    } catch (err) { alert('To nie jest poprawny plik kopii Calipp.'); }
+    } catch (err) { say('To nie jest poprawny plik kopii Calipp.'); }
   };
 }
 
 /* ---------- tryb treningu ---------- */
-let W = null, timer = null, wake = null;
+let W = null, timer = null, wake = null, pausedAt = 0, offset = 0;
+const now = () => (pausedAt || Date.now()) - offset; // stoi, gdy otwarte jest pytanie
 const view = $('#workout');
 
 async function keepAwake() {
@@ -226,7 +234,7 @@ function start(plan) {
   plan.items.forEach((it, idx) => {
     for (let s = 1; s <= it.sets; s++) steps.push({...it, idx, set: s, ex: exById(it.ex)});
   });
-  W = {plan: plan.name, steps, i: 0, t0: Date.now(), log: []};
+  W = {plan: plan.name, steps, i: 0, t0: now(), log: []};
   view.hidden = false; document.body.classList.add('training');
   keepAwake(); showStep();
 }
@@ -234,15 +242,19 @@ function start(plan) {
 function frame(inner) {
   view.innerHTML = `<header><button id="quit">✕ Zakończ</button><span>${W.i+1} / ${W.steps.length}</span></header>
     <progress max="${W.steps.length}" value="${W.i}"></progress>${inner}`;
-  $('#quit').onclick = () => {
-    if (confirm('Zakończyć trening? Wykonane serie zapiszą się w historii.')) finish(false);
+  $('#quit').onclick = async () => {
+    const run = W;
+    pausedAt = Date.now();
+    const yes = await ask('Zakończyć trening? Wykonane serie zapiszą się w historii.', 'Zakończ', 'Ćwiczę dalej');
+    offset += Date.now() - pausedAt; pausedAt = 0;
+    if (yes && W === run) finish(false);
   };
 }
 
 function showStep() {
   const s = W.steps[W.i];
   const timed = s.ex.type === 't';
-  let began = Date.now(), running = !timed, last = null;
+  let began = now(), running = !timed, last = null;
   frame(`<section><p class="muted">${esc(s.ex.cat)} · seria ${s.set} z ${s.sets}</p>
     <h1>${esc(s.ex.name)}</h1><p>${esc(s.ex.desc)}</p>
     <p class="target">${s.target} ${unit(s.ex)}</p>
@@ -253,18 +265,18 @@ function showStep() {
 
   const complete = () => {
     clearInterval(timer);
-    const secs = Math.round((Date.now() - began) / 1000);
-    W.log.push({name: s.ex.name, set: s.set, target: s.target, unit: unit(s.ex), secs, skipped: false});
+    const secs = Math.round((now() - began) / 1000);
+    W.log.push({name: s.ex.name, set: s.set, target: s.target, unit: unit(s.ex), secs, skipped: false, g: groupOf(s.ex)});
     SND.done(); buzz(200);
     W.i++;
     if (W.i >= W.steps.length) return finish(true);
-    frame(`<section><div class="check">✓</div><h1>Zrobione!</h1></section>`);
+    frame(`<section><div class="check">${sprite('check','#fff',80)}</div><h1>Zrobione!</h1></section>`);
     const run = W;
     setTimeout(() => { if (W === run) rest(s.rest); }, 1200);
   };
 
   const count = () => every(() => {
-    const el = (Date.now() - began) / 1000;
+    const el = (now() - began) / 1000;
     if (!timed) { $('#t').textContent = clock(el); return; }
     if (el < 0) { // 3 sekundy na przygotowanie
       const n = Math.ceil(-el);
@@ -281,9 +293,9 @@ function showStep() {
 
   $('#done').onclick = () => {
     if (running) return complete();
-    running = true; began = Date.now() + 3000;
+    running = true; began = now() + 3000;
     $('#done').textContent = '✓ Gotowe';
-    $('#done').onclick = () => { if (Date.now() > began) complete(); };
+    $('#done').onclick = () => { if (now() > began) complete(); };
     count();
   };
   $('#skip').onclick = () => {
@@ -302,15 +314,17 @@ function showStep() {
 
 function rest(secs) {
   if (!secs) return showStep();
-  let end = Date.now() + secs*1000, last = null;
+  let end = now() + secs*1000, last = null;
   const n = W.steps[W.i];
-  frame(`<section><p class="muted">Przerwa</p><div class="time" id="t"></div>
+  frame(`<section><p class="muted">Przerwa</p><canvas id="glass" width="24" height="32"></canvas><div class="time" id="t"></div>
     <p>Następne: <b>${esc(n.ex.name)}</b><br>seria ${n.set} z ${n.sets} · ${n.target} ${unit(n.ex)}</p></section>
     <footer><button class="big" id="more">+15 s</button><button class="big ok" id="next">Pomiń przerwę</button></footer>`);
-  $('#more').onclick = () => end += 15000;
+  let total = secs*1000;
+  $('#more').onclick = () => { end += 15000; total += 15000; };
   $('#next').onclick = () => { clearInterval(timer); showStep(); };
   every(() => {
-    const left = Math.ceil((end - Date.now()) / 1000);
+    const left = Math.ceil((end - now()) / 1000);
+    hourglass($('#glass'), Math.max(0, Math.min(1, (end - now()) / total)), now());
     if (left <= 0) {
       clearInterval(timer);
       SND.restEnd(); buzz([200,100,200]);
@@ -326,7 +340,7 @@ function rest(secs) {
 function finish(full) {
   clearInterval(timer);
   const done = W.log.filter(l => !l.skipped).length;
-  const rec = {date: Date.now(), plan: W.plan, secs: Math.round((Date.now() - W.t0)/1000), done, total: W.steps.length, full, log: W.log};
+  const rec = {date: Date.now(), plan: W.plan, secs: Math.round((now() - W.t0)/1000), done, total: W.steps.length, full, log: W.log};
   if (done) { db.history.push(rec); save(); }
   const close = () => {
     W = null; view.hidden = true; document.body.classList.remove('training');
@@ -335,7 +349,7 @@ function finish(full) {
   };
   if (!full || !done) return close();
   SND.finish(); buzz([300,100,300]);
-  view.innerHTML = `<section><div class="check">✓</div><h1>Trening ukończony!</h1>
+  view.innerHTML = `<section><div class="check">${sprite('check','#fff',80)}</div><h1>Trening ukończony!</h1>
     <p>Czas: ${clock(rec.secs)}<br>Wykonane serie: ${done} z ${rec.total}</p></section>
     <footer><button class="big ok" id="close">Zamknij</button></footer>`;
   W = {finished: true};
