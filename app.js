@@ -138,10 +138,16 @@ function editPlan(orig) {
   draw(); window.scrollTo(0,0);
 }
 
+const opened = new Set(); // rozwinięte pozycje katalogu
 function exercises() {
+  const fold = key => `data-key="${key}" ${opened.has(key) ? 'open' : ''}`;
   main.innerHTML = `<h1>Ćwiczenia</h1><button class="big" id="add">+ Nowe ćwiczenie</button>` +
-    CATS.map(c => { const list = db.exercises.filter(e => e.cat === c); return list.length ? `<h2>${c}</h2>` + list.map(e => `
-      <button class="item" data-id="${e.id}"><b>${esc(e.name)}</b><span class="muted">${esc(e.desc)}</span></button>`).join('') : ''; }).join('');
+    CATS.map(c => { const list = db.exercises.filter(e => e.cat === c); return list.length ? `
+      <details class="card cat" ${fold(c)}><summary>${c} (${list.length})</summary>
+      ${list.map(e => `<details class="ex" ${fold(e.id)}><summary>${esc(e.name)}</summary>
+        <p class="muted">${esc(e.desc) || 'Brak opisu.'}</p><p class="muted">Liczone w ${e.type === 't' ? 'sekundach' : 'powtórzeniach'}</p>
+        <button data-id="${e.id}">Edytuj</button></details>`).join('')}</details>` : ''; }).join('');
+  main.querySelectorAll('[data-key]').forEach(d => d.ontoggle = () => d.open ? opened.add(d.dataset.key) : opened.delete(d.dataset.key));
   $('#add').onclick = () => editExercise();
   main.querySelectorAll('[data-id]').forEach(b => b.onclick = () => editExercise(exById(b.dataset.id)));
 }
@@ -258,9 +264,10 @@ function showStep() {
   frame(`<section><p class="muted">${esc(s.ex.cat)} · seria ${s.set} z ${s.sets}</p>
     <h1>${esc(s.ex.name)}</h1><p>${esc(s.ex.desc)}</p>
     <p class="target">${s.target} ${unit(s.ex)}</p>
-    <div class="time" id="t">${timed ? clock(s.target) : '0:00'}</div></section>
+    <div class="time" id="t"></div></section>
     <footer><button class="big ok" id="done">${timed ? '▶ Start odliczania' : '✓ Gotowe'}</button>
     <button class="big" id="skip">Pomiń ćwiczenie</button></footer>`);
+  setTime($('#t'), timed ? clock(s.target) : '0:00');
   SND.next();
 
   const complete = () => {
@@ -277,10 +284,10 @@ function showStep() {
 
   const count = () => every(() => {
     const el = (now() - began) / 1000;
-    if (!timed) { $('#t').textContent = clock(el); return; }
+    if (!timed) { setTime($('#t'), clock(el)); return; }
     if (el < 0) { // 3 sekundy na przygotowanie
       const n = Math.ceil(-el);
-      $('#t').textContent = n;
+      setTime($('#t'), n);
       if (n !== last) { last = n; SND.tick(); }
       return;
     }
@@ -288,7 +295,7 @@ function showStep() {
     if (left <= 0) return complete();
     if (last !== null && left <= 3 && left !== last) SND.tick();
     if (last !== left) last = left;
-    $('#t').textContent = clock(left);
+    setTime($('#t'), clock(left));
   });
 
   $('#done').onclick = () => {
@@ -333,7 +340,7 @@ function rest(secs) {
       return;
     }
     if (left <= 3 && left !== last) { last = left; SND.tick(); }
-    $('#t').textContent = clock(left);
+    setTime($('#t'), clock(left));
   });
 }
 
@@ -358,4 +365,4 @@ function finish(full) {
 
 render();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'});

@@ -12,6 +12,22 @@ function sprite(name, color = 'currentColor', size = 24) {
   return `<svg width="${size}" height="${size*h/w}" viewBox="0 0 ${w} ${h}" fill="${color}" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
 }
 
+/* duże pikselowe cyfry zegara (siatka 3×5) */
+const DIGITS = {0:'111101101101111',1:'010110010010111',2:'111001111100111',3:'111001111001111',4:'101101111001001',
+  5:'111100111001111',6:'111100111101111',7:'111001001001001',8:'111101111101111',9:'111101111001111',':':'01010'};
+function setTime(el, text) {
+  text = String(text);
+  if (el.getAttribute('aria-label') === text) return;
+  let x = 0, out = '';
+  for (const c of text) {
+    const w = c === ':' ? 1 : 3;
+    [...DIGITS[c]].forEach((b,i) => { if (b === '1') out += `<rect x="${x + i%w}" y="${Math.floor(i/w)}" width="1" height="1"/>`; });
+    x += w + 1;
+  }
+  el.setAttribute('aria-label', text);
+  el.innerHTML = `<svg width="${(x-1)*18}" height="90" viewBox="0 0 ${x-1} 5" fill="currentColor" shape-rendering="crispEdges">${out}</svg>`;
+}
+
 /* okienka w stylu aplikacji zamiast systemowych */
 function dialog(msg, yes, no) {
   return new Promise(res => {
@@ -81,7 +97,7 @@ function calendar() {
 }
 
 function profile() {
-  main.innerHTML = `<h1>Profil</h1><div class="card center">${sprite('hero','#4ade80',120)}<p class="muted">Wkrótce</p></div>`;
+  main.innerHTML = `<h1>Profil</h1><div class="card center">${sprite('hero','#4ade80',120)}<p class="muted">Wkrótce</p><p class="muted">Wersja aplikacji: 4</p></div>`;
 }
 
 /* klepsydra na przerwie: p = jaka część czasu została (0–1) */

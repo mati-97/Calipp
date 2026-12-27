@@ -7,15 +7,15 @@
 <title>Calipp</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
 <style>
 *{box-sizing:border-box}
-body{margin:0;font:17px/1.45 "Pixelify Sans",monospace;background:#111418;color:#eef1f4;padding-bottom:30px}
+body{margin:0;font:22px/1.3 VT323,system-ui,sans-serif;font-synthesis:none;background:#111418;color:#eef1f4;padding-bottom:30px}
 body.training{overflow:hidden}
 #main{max-width:560px;margin:0 auto;padding:16px}
 h1{margin:4px 0 12px;font-size:1.7rem}h2{font-size:1.15rem;margin:18px 0 8px}h3{margin:0;font-size:1.05rem}
 .card,.item{background:#1c2127;padding:14px;margin-bottom:10px}
-.muted{color:#9aa5b1;font-size:.9rem;margin:4px 0}
+.muted{color:#c3ccd6;font-size:.95rem;margin:4px 0}
 button,select,input,textarea{font:inherit;color:inherit;background:#2b323b;border:0;padding:11px 14px}
 input,select,textarea{width:100%;min-width:0;margin-top:4px}
 label{display:block;margin-bottom:10px}
@@ -38,7 +38,6 @@ progress{width:100%;height:8px;margin:10px 0;accent-color:#22a85a}
 button,.card,.item{box-shadow:inset -4px -4px #0006,inset 4px 4px #fff2}
 input,select,textarea{box-shadow:inset 4px 4px #0006}
 button:active{transform:translate(2px,2px)}
-h1,h2{text-shadow:3px 3px #000}
 progress{appearance:none;border:0;background:#2b323b;height:12px}
 progress::-webkit-progress-bar{background:#2b323b}
 progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,#22a85a 0 8px,#2b323b 8px 10px)}
@@ -57,6 +56,12 @@ progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,#22a
 .legend{display:flex;align-items:center;gap:10px;margin:6px 0}.legend i{width:18px;height:18px}
 .center{text-align:center}
 #glass{width:120px;height:160px;image-rendering:pixelated;margin:0 auto;display:block}
+.time svg{display:block;margin:12px auto;max-width:100%}
+summary{cursor:pointer;padding:4px 0}
+.cat>summary{font-size:1.2rem;font-weight:700}
+.ex{border-top:2px solid #333b45;padding:8px 0}
+.ex:first-of-type{margin-top:8px}
+.muted{font-size:1rem}.three{font-size:.95rem}
 </style>
 </head>
 <body>
@@ -71,8 +76,8 @@ progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,#22a
   <button data-tab="profile">Profil</button>
 </div></div>
 <div id="workout" hidden></div>
-<script src="data.js"></script>
-<script src="ui.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v=4"></script>
+<script src="ui.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
