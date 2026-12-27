@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#111418">
 <title>Calipp</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="logo-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
 <style>
 *{box-sizing:border-box}
@@ -62,10 +62,17 @@ summary{cursor:pointer;padding:4px 0}
 .ex{border-top:2px solid #333b45;padding:8px 0}
 .ex:first-of-type{margin-top:8px}
 .muted{font-size:1rem}.three{font-size:.95rem}
+.body{vertical-align:middle;margin-right:6px}
+.done h2{color:#4ade80;font-size:1.6rem;margin:8px 0}
+.cheer{display:block;margin:0 auto}
+.cheer .f2{visibility:hidden}
+.cheer .f1{animation:blink 1s steps(1) infinite}
+.cheer .f2{animation:blink 1s steps(1) infinite -.5s}
+@keyframes blink{0%{visibility:visible}50%{visibility:hidden}}
 </style>
 </head>
 <body>
-<header id="top"><button id="menu" aria-label="Menu"></button><b>CALIPP</b></header>
+<header id="top"><button id="menu" aria-label="Menu"></button><img src="logo-192.png" alt="" width="48" height="48"><b>CALIPP</b></header>
 <main id="main"></main>
 <div id="drawer" hidden><div>
   <button data-tab="today">Dziś</button>
@@ -76,8 +83,8 @@ summary{cursor:pointer;padding:4px 0}
   <button data-tab="profile">Profil</button>
 </div></div>
 <div id="workout" hidden></div>
-<script src="data.js?v=4"></script>
-<script src="ui.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="data.js?v=6"></script>
+<script src="ui.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

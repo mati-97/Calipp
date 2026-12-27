@@ -72,10 +72,14 @@ function planSummary(p) {
 
 function today() {
   const d = new Date().getDay(), p = planById(db.week[d]);
+  const done = db.history.filter(h => new Date(h.date).toDateString() === new Date().toDateString());
+  const full = done.some(h => h.full);
   main.innerHTML = `<h1>${DAYS[d]}</h1>` +
+    (done.length ? `<div class="card center done">${cheer()}<h2>${full ? 'Trening ukończony!' : 'Trening zaliczony!'}</h2>
+      <p>${done.map(h => `${esc(h.plan)}: ${h.done}/${h.total} serii, ${clock(h.secs)}`).join('<br>')}</p></div>` : '') +
     (p ? `<div class="card"><h2>${esc(p.name)}</h2><p class="muted">${planSummary(p)}</p>
       <ul>${p.items.map(i => { const e = exById(i.ex); return `<li>${esc(e.name)}: ${i.sets} × ${i.target} ${unit(e)}</li>`; }).join('')}</ul>
-      <button class="big ok" id="go">Start treningu</button></div>`
+      <button class="big ok" id="go">${done.length ? 'Trenuj jeszcze raz' : 'Start treningu'}</button></div>`
     : `<div class="card"><p>Na dziś nie masz przypisanego planu. Przypisz go poniżej albo uruchom dowolny z zakładki „Plany”.</p></div>`) +
     `<h2>Mój tydzień</h2><div class="card">${[1,2,3,4,5,6,0].map(n => `<label class="row">${DAYS[n]}
       <select data-day="${n}">${opts([['','odpoczynek'], ...db.plans.map(p => [p.id,p.name])], db.week[n] || '')}</select></label>`).join('')}</div>`;
@@ -143,7 +147,7 @@ function exercises() {
   const fold = key => `data-key="${key}" ${opened.has(key) ? 'open' : ''}`;
   main.innerHTML = `<h1>Ćwiczenia</h1><button class="big" id="add">+ Nowe ćwiczenie</button>` +
     CATS.map(c => { const list = db.exercises.filter(e => e.cat === c); return list.length ? `
-      <details class="card cat" ${fold(c)}><summary>${c} (${list.length})</summary>
+      <details class="card cat" ${fold(c)}><summary>${bodyIcon(c)} ${c} (${list.length})</summary>
       ${list.map(e => `<details class="ex" ${fold(e.id)}><summary>${esc(e.name)}</summary>
         <p class="muted">${esc(e.desc) || 'Brak opisu.'}</p><p class="muted">Liczone w ${e.type === 't' ? 'sekundach' : 'powtórzeniach'}</p>
         <button data-id="${e.id}">Edytuj</button></details>`).join('')}</details>` : ''; }).join('');
@@ -246,7 +250,7 @@ function start(plan) {
 }
 
 function frame(inner) {
-  view.innerHTML = `<header><button id="quit">✕ Zakończ</button><span>${W.i+1} / ${W.steps.length}</span></header>
+  view.innerHTML = `<header><button id="quit">✕ Zakończ</button>${bodyIcon(W.steps[Math.min(W.i, W.steps.length-1)].ex.cat, 64)}<span>${W.i+1} / ${W.steps.length}</span></header>
     <progress max="${W.steps.length}" value="${W.i}"></progress>${inner}`;
   $('#quit').onclick = async () => {
     const run = W;

@@ -12,6 +12,30 @@ function sprite(name, color = 'currentColor', size = 24) {
   return `<svg width="${size}" height="${size*h/w}" viewBox="0 0 ${w} ${h}" fill="${color}" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
 }
 
+/* ludek z zaznaczoną partią: h głowa, s barki, c klatka, a brzuch, r ręce, l nogi */
+const BODY = ['....hhh....','....hhh....','.....n.....','..sscccss..','.rrcccccrr.','.rr.ccc.rr.','.r..aaa..r.','.r..aaa..r.',
+  '....aaa....','...lllll...','...ll.ll...','...ll.ll...','...ll.ll...','..lll.lll..'];
+const MUSCLES = {Klatka:'c', Plecy:'ca', Barki:'s', Ramiona:'r', Nogi:'l', Brzuch:'a', Cardio:'scarl'};
+function bodyIcon(cat, size = 44) {
+  const hit = MUSCLES[cat] || '', back = cat === 'Plecy';
+  let out = '';
+  BODY.forEach((row,y) => [...row].forEach((c,x) => {
+    if (c === '.') return;
+    const fill = hit.includes(c) ? '#4ade80' : back && c === 'h' ? '#8a5a33' : '#6b7684';
+    out += `<rect x="${x}" y="${y}" width="1" height="1" fill="${fill}"/>`;
+  }));
+  return `<svg class="body" width="${size*11/14}" height="${size}" viewBox="0 0 11 14" shape-rendering="crispEdges" role="img" aria-label="${cat}${back ? ' (widok z tyłu)' : ''}">${out}</svg>`;
+}
+
+/* cieszący się ludek (dwie klatki animacji) */
+function cheer() {
+  const frame = (cls, rows) => `<g class="${cls}">` + rows.map((r,y) => [...r].map((c,x) =>
+    c === '#' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '').join('')).join('') + '</g>';
+  return `<svg class="cheer" width="110" height="120" viewBox="0 0 11 12" fill="#4ade80" shape-rendering="crispEdges" aria-hidden="true">` +
+    frame('f1', ['#.........#','##..###..##','.#..###..#.','.##..#..##.','..#######..','....###....','....###....','....###....','...##.##...','...#...#...','..##...##..','..#.....#..']) +
+    frame('f2', ['...........','....###....','....###....','#....#....#','###########','....###....','....###....','...#####...','..##...##..','..#.....#..','...........','...........']) + '</svg>';
+}
+
 /* duże pikselowe cyfry zegara (siatka 3×5) */
 const DIGITS = {0:'111101101101111',1:'010110010010111',2:'111001111100111',3:'111001111001111',4:'101101111001001',
   5:'111100111001111',6:'111100111101111',7:'111001001001001',8:'111101111101111',9:'111101111001111',':':'01010'};
@@ -97,7 +121,7 @@ function calendar() {
 }
 
 function profile() {
-  main.innerHTML = `<h1>Profil</h1><div class="card center">${sprite('hero','#4ade80',120)}<p class="muted">Wkrótce</p><p class="muted">Wersja aplikacji: 4</p></div>`;
+  main.innerHTML = `<h1>Profil</h1><div class="card center">${sprite('hero','#4ade80',120)}<p class="muted">Wkrótce</p><p class="muted">Wersja aplikacji: 6</p></div>`;
 }
 
 /* klepsydra na przerwie: p = jaka część czasu została (0–1) */
