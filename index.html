@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#111418">
 <title>Calipp</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="logo-192.png">
+<link rel="icon" href="app-icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
 <style>
 *{box-sizing:border-box}
@@ -69,10 +69,23 @@ summary{cursor:pointer;padding:4px 0}
 .cheer .f1{animation:blink 1s steps(1) infinite}
 .cheer .f2{animation:blink 1s steps(1) infinite -.5s}
 @keyframes blink{0%{visibility:visible}50%{visibility:hidden}}
+body{overscroll-behavior-y:contain}
+.stats{display:flex;justify-content:center;gap:28px;font-size:1.5rem;margin:12px 0}.stats span{display:flex;align-items:center;gap:8px}
+.done details{text-align:left}.done summary{text-align:center}
+#me{margin-left:auto;padding:6px!important}
+.avatars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.avatars button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;font-size:.85rem}
+.bmi{font-size:1.6rem;text-align:center;margin:8px 0}
+.anim{display:block;width:216px;height:162px;margin:6px auto;image-rendering:pixelated;background:#1c2127}
+.time svg{height:64px;width:auto}
+.stepper{display:flex;justify-content:center;align-items:center;gap:20px}
+.stepper button{width:80px;height:80px;font-size:2.5rem}.stepper b{font-size:4rem;min-width:110px}
+.rec b{text-align:right;white-space:nowrap}.rec small{display:block;font-weight:400;color:#9aa5b1;font-size:.8rem}
+#workout header .body{height:52px;width:auto}
 </style>
 </head>
 <body>
-<header id="top"><button id="menu" aria-label="Menu"></button><img src="logo-192.png" alt="" width="48" height="48"><b>CALIPP</b></header>
+<header id="top"><button id="menu" aria-label="Menu"></button><img src="logo-figure.png" alt="" width="60" height="44"><b>CALIPP</b><button id="me" aria-label="Profil"></button></header>
 <main id="main"></main>
 <div id="drawer" hidden><div>
   <button data-tab="today">Dziś</button>
@@ -80,11 +93,11 @@ summary{cursor:pointer;padding:4px 0}
   <button data-tab="plans">Plany</button>
   <button data-tab="exercises">Ćwiczenia</button>
   <button data-tab="history">Historia</button>
-  <button data-tab="profile">Profil</button>
 </div></div>
 <div id="workout" hidden></div>
-<script src="data.js?v=6"></script>
-<script src="ui.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="data.js?v=9"></script>
+<script src="anim.js?v=9"></script>
+<script src="ui.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

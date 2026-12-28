@@ -1,9 +1,13 @@
 const KEY = 'calipp';
 const DAYS = ['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
 const LEVELS = ['Początkujący','Średni','Zaawansowany'];
-const CATS = ['Klatka','Plecy','Barki','Ramiona','Nogi','Brzuch','Cardio'];
+const CATS = ['Klatka','Plecy','Barki','Ramiona','Nogi','Brzuch','Cardio','Rozgrzewka','Rozciąganie'];
+const WARMUP = ['marsz','krazenia','krazenia-bioder','wymachy-nog','sklony-dynamiczne'];
+const STRETCH = ['roz-klatka','roz-uda','roz-tyl','roz-biodra','roz-plecy'];
 
 const $ = s => document.querySelector(s);
+const extras = () => `<div class="card"><label class="row">Rozgrzewka przed treningiem<input type="checkbox" data-extra="warmup" ${db.warmup ? 'checked' : ''}></label><label class="row">Rozciąganie po treningu<input type="checkbox" data-extra="stretch" ${db.stretch ? 'checked' : ''}></label></div>`;
+const bindExtras = () => document.querySelectorAll('[data-extra]').forEach(c => c.onchange = () => { db[c.dataset.extra] = c.checked; save(); });
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const clock = s => Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0');
@@ -13,6 +17,12 @@ const num = (v, min, max) => Math.min(max, Math.max(min, parseInt(v,10) || min))
 let db;
 try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 if (!db) db = DEFAULTS();
+// dane z wcześniejszych wersji: dołóż nowe ćwiczenia i ustawienia
+function upgrade() {
+  DEFAULTS().exercises.forEach(e => { if ((e.cat === 'Rozgrzewka' || e.cat === 'Rozciąganie') && !db.exercises.some(x => x.id === e.id)) db.exercises.push(e); });
+  db.warmup ??= true; db.stretch ??= true;
+}
+upgrade();
 const save = () => {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
   catch (e) { say('Nie udało się zapisać danych w telefonie.'); }
@@ -52,12 +62,15 @@ let tab = 'today';
 const main = $('#main');
 
 function render() {
+  if (location.hash !== '#' + tab) window.history.pushState(null, '', '#' + tab);
   document.querySelectorAll('#drawer [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  ({today, calendar, plans, exercises, history, profile})[tab]();
+  ({today, calendar, plans, exercises, history: historyScreen, profile})[tab]();
   window.scrollTo(0,0);
 }
 const drawer = $('#drawer');
 $('#menu').innerHTML = sprite('menu');
+drawAvatar();
+$('#me').onclick = () => { tab = 'profile'; render(); };
 $('#menu').onclick = () => drawer.hidden = false;
 drawer.onclick = e => {
   const b = e.target.closest('[data-tab]');
@@ -73,25 +86,25 @@ function planSummary(p) {
 function today() {
   const d = new Date().getDay(), p = planById(db.week[d]);
   const done = db.history.filter(h => new Date(h.date).toDateString() === new Date().toDateString());
-  const full = done.some(h => h.full);
   main.innerHTML = `<h1>${DAYS[d]}</h1>` +
-    (done.length ? `<div class="card center done">${cheer()}<h2>${full ? 'Trening ukończony!' : 'Trening zaliczony!'}</h2>
-      <p>${done.map(h => `${esc(h.plan)}: ${h.done}/${h.total} serii, ${clock(h.secs)}`).join('<br>')}</p></div>` : '') +
+    (done.length ? todayCard(done) : '') +
     (p ? `<div class="card"><h2>${esc(p.name)}</h2><p class="muted">${planSummary(p)}</p>
       <ul>${p.items.map(i => { const e = exById(i.ex); return `<li>${esc(e.name)}: ${i.sets} × ${i.target} ${unit(e)}</li>`; }).join('')}</ul>
       <button class="big ok" id="go">${done.length ? 'Trenuj jeszcze raz' : 'Start treningu'}</button></div>`
     : `<div class="card"><p>Na dziś nie masz przypisanego planu. Przypisz go poniżej albo uruchom dowolny z zakładki „Plany”.</p></div>`) +
-    `<h2>Mój tydzień</h2><div class="card">${[1,2,3,4,5,6,0].map(n => `<label class="row">${DAYS[n]}
+    extras() + `<h2>Mój tydzień</h2><div class="card">${[1,2,3,4,5,6,0].map(n => `<label class="row">${DAYS[n]}
       <select data-day="${n}">${opts([['','odpoczynek'], ...db.plans.map(p => [p.id,p.name])], db.week[n] || '')}</select></label>`).join('')}</div>`;
+  bindExtras();
   if (p) $('#go').onclick = () => start(p);
   main.querySelectorAll('[data-day]').forEach(s => s.onchange = () => { db.week[s.dataset.day] = s.value; save(); render(); });
 }
 
 function plans() {
-  main.innerHTML = `<h1>Plany</h1><button class="big" id="add">+ Nowy plan</button>` +
+  main.innerHTML = `<h1>Plany</h1><button class="big" id="add">+ Nowy plan</button>` + extras() +
     LEVELS.map(l => { const list = db.plans.filter(p => p.level === l); return list.length ? `<h2>${l}</h2>` + list.map(p => `
       <div class="card"><h3>${esc(p.name)}</h3><p class="muted">${planSummary(p)}</p>
       <div class="btns"><button class="ok" data-go="${p.id}">Start</button><button data-edit="${p.id}">Edytuj</button></div></div>`).join('') : ''; }).join('');
+  bindExtras();
   $('#add').onclick = () => editPlan();
   main.querySelectorAll('[data-go]').forEach(b => b.onclick = () => start(planById(b.dataset.go)));
   main.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editPlan(planById(b.dataset.edit)));
@@ -149,7 +162,9 @@ function exercises() {
     CATS.map(c => { const list = db.exercises.filter(e => e.cat === c); return list.length ? `
       <details class="card cat" ${fold(c)}><summary>${bodyIcon(c)} ${c} (${list.length})</summary>
       ${list.map(e => `<details class="ex" ${fold(e.id)}><summary>${esc(e.name)}</summary>
+        ${animTag(e)}
         <p class="muted">${esc(e.desc) || 'Brak opisu.'}</p><p class="muted">Liczone w ${e.type === 't' ? 'sekundach' : 'powtórzeniach'}</p>
+        <p>${sprite('flame','#ff8a2a',18)} ok. ${perMin(e)} kcal na minutę (dla Ciebie)</p>
         <button data-id="${e.id}">Edytuj</button></details>`).join('')}</details>` : ''; }).join('');
   main.querySelectorAll('[data-key]').forEach(d => d.ontoggle = () => d.open ? opened.add(d.dataset.key) : opened.delete(d.dataset.key));
   $('#add').onclick = () => editExercise();
@@ -162,12 +177,14 @@ function editExercise(orig) {
     <label>Nazwa<input id="name" value="${esc(e.name)}" maxlength="60"></label>
     <label>Partia<select id="cat">${opts(CATS.map(c=>[c,c]), e.cat)}</select></label>
     <label>Liczone w<select id="type">${opts([['r','powtórzeniach'],['t','sekundach']], e.type)}</select></label>
+    <label>Intensywność (do kalorii)<select id="met">${opts([...new Set([2.3,2.8,3,3.5,3.8,4.8,6.5,7.5,11, metOf(e)])].sort((a,b) => a-b).map(m => [String(m), m + ' MET']), String(metOf(e)))}</select></label>
+    <label>Animacja<select id="anim">${opts(db.exercises.filter(x => Object.hasOwn(A, x.id)).map(x => [x.id, x.name]), animOf(e))}</select></label>
     <label>Opis<textarea id="desc" rows="3" maxlength="300">${esc(e.desc)}</textarea></label>
     <button class="big ok" id="save">Zapisz</button>
     <div class="btns"><button id="cancel">Anuluj</button>${orig ? '<button class="bad" id="remove">Usuń</button>' : ''}</div>`;
   window.scrollTo(0,0);
   $('#save').onclick = () => {
-    const data = {name: $('#name').value.trim(), cat: $('#cat').value, type: $('#type').value, desc: $('#desc').value.trim()};
+    const data = {name: $('#name').value.trim(), cat: $('#cat').value, type: $('#type').value, desc: $('#desc').value.trim(), met: Number($('#met').value), anim: $('#anim').value};
     if (!data.name) return say('Podaj nazwę.');
     if (orig) Object.assign(orig, data); else db.exercises.push({id: uid(), ...data});
     save(); render();
@@ -182,13 +199,13 @@ function editExercise(orig) {
   };
 }
 
-function history() {
+function historyScreen() {
   const week = db.history.filter(h => Date.now() - h.date < 7*864e5).length;
   main.innerHTML = `<h1>Historia</h1>
     <p class="muted">Treningi łącznie: ${db.history.length} · w ostatnich 7 dniach: ${week}</p>` +
     (db.history.length ? [...db.history].reverse().map(h => `<details class="card">
-      <summary><b>${esc(h.plan)}</b><br><span class="muted">${new Date(h.date).toLocaleString('pl-PL',{dateStyle:'medium',timeStyle:'short'})} · ${clock(h.secs)} · serie ${h.done}/${h.total}${h.full ? '' : ' · przerwany'}</span></summary>
-      <ul>${h.log.map(l => `<li>${esc(l.name)}, seria ${l.set}: ${l.skipped ? 'pominięte' : `${l.target} ${l.unit} (${clock(l.secs)})`}</li>`).join('')}</ul>
+      <summary><b>${esc(h.plan)}</b><br><span class="muted">${new Date(h.date).toLocaleString('pl-PL',{dateStyle:'medium',timeStyle:'short'})} · ${clock(h.secs)} · ${kcalOf(h)} kcal · serie ${h.done}/${h.total}${h.full ? '' : ' · przerwany'}</span></summary>
+      <ul>${h.log.map(l => `<li>${esc(l.name)}, seria ${l.set}: ${logText(l)}</li>`).join('')}</ul>
       <button class="bad" data-del="${h.date}">Usuń wpis</button></details>`).join('') : '<div class="card">Tu pojawią się ukończone treningi.</div>') +
     `<h2>Kopia zapasowa i ustawienia</h2><div class="card">
       <div class="btns"><button id="exp">Eksportuj dane</button><button id="imp">Importuj dane</button></div>
@@ -215,10 +232,10 @@ function history() {
       const ok = d.v === 1 && d.exercises.every(safe) && d.plans.every(p => safe(p) && LEVELS.includes(p.level) &&
         p.items.every(i => d.exercises.some(x => x.id === i.ex) && [i.sets,i.target,i.rest].every(Number.isFinite))) &&
         d.history.every(h => [h.date,h.secs,h.done,h.total].every(Number.isFinite) &&
-          h.log.every(l => [l.set,l.target,l.secs].every(Number.isFinite) && ['s','powt.'].includes(l.unit)));
+          h.log.every(l => [l.set,l.target,l.secs].every(Number.isFinite) && ['s','powt.'].includes(l.unit) && (l.reps === undefined || Number.isFinite(l.reps))));
       if (!ok) throw 0;
       if (!await ask('Zastąpić obecne dane danymi z pliku?', 'Zastąp')) return;
-      db = d; save(); render();
+      db = d; upgrade(); save(); drawAvatar(); render();
     } catch (err) { say('To nie jest poprawny plik kopii Calipp.'); }
   };
 }
@@ -233,6 +250,14 @@ async function keepAwake() {
 }
 document.addEventListener('visibilitychange', () => { if (W && !document.hidden) keepAwake(); });
 
+const RUN = 'calipp-run';
+function keep() {
+  if (!W || !W.steps) return;
+  try { localStorage.setItem(RUN, JSON.stringify({...W, elapsed: now() - W.t0, at: Date.now()})); } catch (e) {}
+}
+document.addEventListener('visibilitychange', keep);
+window.addEventListener('pagehide', keep);
+
 function every(fn) {
   clearInterval(timer);
   timer = setInterval(fn, 200);
@@ -241,7 +266,9 @@ function every(fn) {
 
 function start(plan) {
   const steps = [];
-  plan.items.forEach((it, idx) => {
+  const extra = (ids, on, phase) => on ? ids.filter(id => exById(id) && !plan.items.some(i => i.ex === id))
+    .map(id => ({ex: id, target: 30, sets: 1, rest: 5, phase})) : [];
+  [...extra(WARMUP, db.warmup, 'Rozgrzewka'), ...plan.items, ...extra(STRETCH, db.stretch, 'Rozciąganie')].forEach((it, idx) => {
     for (let s = 1; s <= it.sets; s++) steps.push({...it, idx, set: s, ex: exById(it.ex)});
   });
   W = {plan: plan.name, steps, i: 0, t0: now(), log: []};
@@ -262,11 +289,12 @@ function frame(inner) {
 }
 
 function showStep() {
+  keep();
   const s = W.steps[W.i];
   const timed = s.ex.type === 't';
   let began = now(), running = !timed, last = null;
-  frame(`<section><p class="muted">${esc(s.ex.cat)} · seria ${s.set} z ${s.sets}</p>
-    <h1>${esc(s.ex.name)}</h1><p>${esc(s.ex.desc)}</p>
+  frame(`<section><p class="muted">${s.phase || `${esc(s.ex.cat)} · seria ${s.set} z ${s.sets}`}</p>
+    <h1>${esc(s.ex.name)}</h1>${animTag(s.ex)}<p class="muted">${esc(s.ex.desc)}</p>
     <p class="target">${s.target} ${unit(s.ex)}</p>
     <div class="time" id="t"></div></section>
     <footer><button class="big ok" id="done">${timed ? '▶ Start odliczania' : '✓ Gotowe'}</button>
@@ -277,10 +305,26 @@ function showStep() {
   const complete = () => {
     clearInterval(timer);
     const secs = Math.round((now() - began) / 1000);
-    W.log.push({name: s.ex.name, set: s.set, target: s.target, unit: unit(s.ex), secs, skipped: false, g: groupOf(s.ex)});
     SND.done(); buzz(200);
+    if (timed) return record(secs);
+    let reps = s.target;
+    const ended = now(), record0 = best(s.ex).top;
+    frame(`<section><div class="check">${sprite('check','#fff',80)}</div><h1>Ile powtórzeń?</h1><p>${esc(s.ex.name)}</p>
+      <div class="stepper"><button id="minus" aria-label="Mniej">−</button><b id="reps">${reps}</b><button id="plus" aria-label="Więcej">+</button></div>
+      <p class="muted">Plan: ${s.target}${record0 ? ` · rekord: ${record0}` : ''}</p></section>
+      <footer><button class="big ok" id="ok">Zapisz</button></footer>`);
+    const step = d => { reps = Math.max(0, Math.min(999, reps + d)); $('#reps').textContent = reps; };
+    $('#minus').onclick = () => step(-1);
+    $('#plus').onclick = () => step(1);
+    $('#ok').onclick = () => record(secs, reps, (now() - ended) / 1000);
+  };
+  const record = (secs, reps, spent) => {
+    W.log.push({id: s.ex.id, name: s.ex.name, set: s.set, target: s.target, reps, unit: unit(s.ex), secs, skipped: false, g: groupOf(s.ex), met: metOf(s.ex)});
     W.i++;
     if (W.i >= W.steps.length) return finish(true);
+    keep();
+    // czas wpisywania powtórzeń wlicza się w przerwę
+    if (!timed) return rest(Math.max(0, Math.round(s.rest - spent)));
     frame(`<section><div class="check">${sprite('check','#fff',80)}</div><h1>Zrobione!</h1></section>`);
     const run = W;
     setTimeout(() => { if (W === run) rest(s.rest); }, 1200);
@@ -302,7 +346,7 @@ function showStep() {
     setTime($('#t'), clock(left));
   });
 
-  $('#done').onclick = () => {
+  const begin = () => {
     if (running) return complete();
     running = true; began = now() + 3000;
     $('#done').textContent = '✓ Gotowe';
@@ -319,8 +363,10 @@ function showStep() {
     if (W.i >= W.steps.length) return finish(true);
     showStep();
   };
+  $('#done').onclick = begin;
   clearInterval(timer);
   if (!timed) count();
+  else if (s.phase) begin(); // rozgrzewka i rozciąganie startują same
 }
 
 function rest(secs) {
@@ -328,7 +374,7 @@ function rest(secs) {
   let end = now() + secs*1000, last = null;
   const n = W.steps[W.i];
   frame(`<section><p class="muted">Przerwa</p><canvas id="glass" width="24" height="32"></canvas><div class="time" id="t"></div>
-    <p>Następne: <b>${esc(n.ex.name)}</b><br>seria ${n.set} z ${n.sets} · ${n.target} ${unit(n.ex)}</p></section>
+    <p>Następne: <b>${esc(n.ex.name)}</b><br>${n.phase || `seria ${n.set} z ${n.sets}`} · ${n.target} ${unit(n.ex)}</p></section>
     <footer><button class="big" id="more">+15 s</button><button class="big ok" id="next">Pomiń przerwę</button></footer>`);
   let total = secs*1000;
   $('#more').onclick = () => { end += 15000; total += 15000; };
@@ -352,6 +398,8 @@ function finish(full) {
   clearInterval(timer);
   const done = W.log.filter(l => !l.skipped).length;
   const rec = {date: Date.now(), plan: W.plan, secs: Math.round((now() - W.t0)/1000), done, total: W.steps.length, full, log: W.log};
+  rec.kcal = kcalOf(rec);
+  localStorage.removeItem(RUN);
   if (done) { db.history.push(rec); save(); }
   const close = () => {
     W = null; view.hidden = true; document.body.classList.remove('training');
@@ -361,12 +409,25 @@ function finish(full) {
   if (!full || !done) return close();
   SND.finish(); buzz([300,100,300]);
   view.innerHTML = `<section><div class="check">${sprite('check','#fff',80)}</div><h1>Trening ukończony!</h1>
-    <p>Czas: ${clock(rec.secs)}<br>Wykonane serie: ${done} z ${rec.total}</p></section>
+    ${stats(rec.secs, rec.kcal)}<p>Wykonane serie: ${done} z ${rec.total}</p></section>
     <footer><button class="big ok" id="close">Zamknij</button></footer>`;
   W = {finished: true};
   $('#close').onclick = close;
 }
 
+const TABS = ['today','calendar','plans','exercises','history','profile'];
+const fromHash = () => TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
+window.addEventListener('popstate', () => { tab = fromHash(); drawer.hidden = true; render(); });
+tab = fromHash();
+window.history.replaceState(null, '', '#' + tab);
 render();
+try { // przerwany odświeżeniem trening wraca na tę samą serię
+  const r = JSON.parse(localStorage.getItem(RUN));
+  if (r && Date.now() - r.at < 6*36e5 && r.i < r.steps.length) {
+    W = {...r, t0: Date.now() - r.elapsed};
+    view.hidden = false; document.body.classList.add('training');
+    keepAwake(); showStep();
+  }
+} catch (e) { localStorage.removeItem(RUN); }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'});

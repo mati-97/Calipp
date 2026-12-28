@@ -36,6 +36,16 @@ const EX = [
 ['gorski','Wspinaczka (mountain climbers)','Cardio','t','Biodra nisko, szybkie nogi.'],
 ['burpees','Burpees','Cardio','r','Padnij, powstań, wyskocz.'],
 ['wysokie-kolana','Bieg z wysokimi kolanami','Cardio','t','Bieg w miejscu.']
+,
+['marsz','Marsz w miejscu','Rozgrzewka','t','Wysoko kolana, ręce pracują.'],
+['krazenia-bioder','Krążenia bioder','Rozgrzewka','t','Ręce na biodrach, szerokie koła w obie strony.'],
+['wymachy-nog','Wymachy nóg','Rozgrzewka','t','Przód i tył, po połowie czasu na nogę.'],
+['sklony-dynamiczne','Skłony dynamiczne','Rozgrzewka','t','Ręce w górę i płynny skłon.'],
+['roz-klatka','Rozciąganie klatki przy ścianie','Rozciąganie','t','Dłoń na ścianie, lekko skręć tułów. Zmień stronę.'],
+['roz-uda','Rozciąganie przodu uda','Rozciąganie','t','Pięta do pośladka. Zmień nogę w połowie.'],
+['roz-tyl','Skłon w siadzie','Rozciąganie','t','Siad prosty, sięgaj do stóp bez szarpania.'],
+['roz-biodra','Wykrok rozciągający biodra','Rozciąganie','t','Biodra w przód. Zmień nogę w połowie.'],
+['roz-plecy','Pozycja dziecka','Rozciąganie','t','Biodra na pięty, ręce daleko przed siebie.']
 ];
 
 // [nazwa, poziom, serie, przerwa w sekundach, [[id ćwiczenia, powtórzenia lub sekundy]]]
@@ -61,5 +71,7 @@ const DEFAULTS = () => ({
   })),
   week: {},      // dzień tygodnia (0 = niedziela) -> id planu
   history: [],
+  warmup: true,
+  stretch: true,
   sound: true
 });
