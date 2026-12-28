@@ -89,12 +89,19 @@ body{overscroll-behavior-y:contain}
 .time.ready{color:#f2c230}
 #workout h1{font-size:calc(1.7rem + 2px)}
 #workout footer .big{font-size:calc(1.1rem + 2px)}
+.brand{display:flex;align-items:center;gap:10px;margin:0 0 16px;font-size:1.3rem}
+#workout .stepper{margin:6px 0}
+#workout .stepper button{width:64px;height:60px;font-size:2rem;padding:0}
+#workout .stepper b{font-size:2.6rem;line-height:1;min-width:0}
+.stepper div{min-width:110px}.stepper small{display:block;font-size:.85rem;color:#c3ccd6}
+.av{image-rendering:pixelated;max-width:100%;height:auto}
 </style>
 </head>
 <body>
-<header id="top"><button id="menu" aria-label="Menu"></button><img src="logo-figure.png" alt="" width="60" height="44"><b>CALIPP</b><button id="me" aria-label="Profil"></button></header>
+<header id="top"><button id="menu" aria-label="Menu"></button><button id="me" aria-label="Profil"></button></header>
 <main id="main"></main>
 <div id="drawer" hidden><div>
+  <p class="brand"><img src="logo-figure.png" alt="" width="60" height="44"><b>CALIPP</b></p>
   <button data-tab="today">Dziś</button>
   <button data-tab="calendar">Kalendarz</button>
   <button data-tab="plans">Plany</button>
@@ -102,10 +109,11 @@ body{overscroll-behavior-y:contain}
   <button data-tab="history">Historia</button>
 </div></div>
 <div id="workout" hidden></div>
-<script src="data.js?v=11"></script>
-<script src="gfx.js?v=11"></script>
-<script src="anim.js?v=11"></script>
-<script src="ui.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="data.js?v=13"></script>
+<script src="gfx.js?v=13"></script>
+<script src="anim.js?v=13"></script>
+<script src="avatars.js?v=13"></script>
+<script src="ui.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

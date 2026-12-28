@@ -138,43 +138,6 @@ function setTime(el, text) {
   el.innerHTML = `<svg width="${(x-1)*18}" height="90" viewBox="0 0 ${x-1} 5" fill="currentColor" shape-rendering="crispEdges">${out}</svg>`;
 }
 
-/* awatary: zwierzaki 48×48 */
-const both = fn => { fn(v => v, 1); fn(v => 48-v, -1); };
-const eyes = (p, y = 24, dx = 9) => both(x => p.oval(x(24-dx),y,3,3.5,INK).oval(x(24-dx)-1,y-1.5,1,1,'#ffffff'));
-const nose = (p, y = 32, c = INK) => p.oval(24,y,3.5,2.5,c).limb([24,y+2],[24,y+5],.8,.8,INK).limb([24,y+5],[20,y+6],.8,.8,INK).limb([24,y+5],[28,y+6],.8,.8,INK);
-const ANIMALS = {
- 'Lis': p => { both(x => p.poly([[x(5),3],[x(21),15],[x(7),26]],'#f28c28').poly([[x(8),9],[x(16),16],[x(9),20]],'#5a2e14'));
-   p.oval(24,27,19,16,'#f28c28'); both(x => p.poly([[x(4),29],[x(20),30],[x(24),43],[x(14),42]],'#eef1f4')); p.oval(24,37,8,6,'#eef1f4'); eyes(p); nose(p,32); },
- 'Kot': p => { both(x => p.poly([[x(6),3],[x(20),14],[x(6),24]],'#8d99a6').poly([[x(9),9],[x(15),15],[x(9),19]],'#f29bb0'));
-   p.oval(24,27,18,16,'#8d99a6'); [18,24,30].forEach(x => p.limb([x,13],[x,18],1.2,.8,'#5b6570'));
-   both(x => p.oval(x(15),24,4,4.5,'#a3e635').oval(x(15),24,1.3,4,INK)); p.oval(24,35,9,6,'#eef1f4'); nose(p,32,'#f29bb0');
-   both(x => [31,35].forEach(y => p.limb([x(14),34],[x(2),y],.6,.6,'#eef1f4'))); },
- 'Pies': p => { p.oval(24,25,16,17,'#e8c39e'); both(x => p.limb([x(12),10],[x(6),30],4,6,'#8a5a33'));
-   p.oval(24,34,11,8,'#eef1f4'); eyes(p,22,7); p.limb([24,39],[24,43],3,3.5,'#e0453a'); nose(p,30); },
- 'Panda': p => { both(x => p.oval(x(9),10,7,7,'#2b323b')); p.oval(24,27,19,17,'#eef1f4');
-   both((x,s) => p.limb([x(16),22],[x(13),28],5,6,'#2b323b').oval(x(16),24,2.5,2.5,'#eef1f4').oval(x(16),24,1.5,1.8,INK)); nose(p,32); },
- 'Niedźwiedź': p => { both(x => p.oval(x(9),11,7,7,'#8a5a33').oval(x(9),11,3.5,3.5,'#e8c39e')); p.oval(24,27,19,17,'#8a5a33');
-   p.oval(24,34,10,8,'#e8c39e'); eyes(p,22,9); nose(p,31); },
- 'Żaba': p => { both(x => p.oval(x(13),13,9,9,'#4caf50')); p.oval(24,29,21,14,'#4caf50'); both(x => p.oval(x(13),13,6,6,'#eef1f4').oval(x(13),14,3,3.5,INK).oval(x(13)-1,12,1,1,'#ffffff').oval(x(10),31,3,2,'#f29bb0').oval(x(21),24,.9,.9,INK));
-   p.limb([13,32],[18,36],1,1,INK).limb([18,36],[30,36],1,1,INK).limb([30,36],[35,32],1,1,INK); },
- 'Lew': p => { for (let i = 0; i < 14; i++) p.oval(24+17*Math.cos(i*Math.PI/7), 25+17*Math.sin(i*Math.PI/7), 6, 6, '#c96a1b'); p.oval(24,25,18,18,'#c96a1b');
-   both(x => p.oval(x(13),13,4.5,4.5,'#f2c230')); p.oval(24,27,13,14,'#f2c230'); p.oval(24,35,8,5.5,'#fbe9b7'); eyes(p,23,7); nose(p,31,'#8a5a33'); },
- 'Pingwin': p => { p.oval(24,25,17,21,'#2b323b'); both(x => p.oval(x(18),23,8,9,'#eef1f4')); p.oval(24,34,12,11,'#eef1f4');
-   eyes(p,22,6); p.poly([[18,28],[30,28],[24,35]],'#f2a530'); both(x => p.oval(x(16),45,6,2.5,'#f2a530')); },
- 'Królik': p => { both(x => p.limb([x(17),24],[x(13),6],6,4.5,'#eef1f4').limb([x(17),20],[x(14),8],2.5,1.8,'#f29bb0'));
-   p.oval(24,32,17,14,'#eef1f4'); eyes(p,29,8); nose(p,35,'#f29bb0'); both(x => p.oval(x(12),35,2.5,1.8,'#f29bb0')); p.rect(22,42,2,3,'#ffffff').rect(25,42,2,3,'#ffffff'); },
- 'Sowa': p => { both(x => p.poly([[x(6),2],[x(20),12],[x(8),20]],'#8a5a33')); p.oval(24,27,18,19,'#8a5a33'); p.oval(24,37,11,9,'#e8c39e');
-   [[20,35],[28,35],[24,39],[20,43],[28,43]].forEach(([x,y]) => p.poly([[x-2,y-1],[x+2,y-1],[x,y+2]],'#8a5a33'));
-   both(x => p.oval(x(15),21,9,9,'#eef1f4').oval(x(15),21,5.5,5.5,'#f2c230').oval(x(15),21,3,3,INK).oval(x(15)-1,19.5,1,1,'#ffffff'));
-   p.poly([[20,27],[28,27],[24,34]],'#f2a530'); }
-};
-const faces = {};
-function animal(name, size = 40) {
-  const n = Object.hasOwn(ANIMALS, name) ? name : 'Lis';
-  if (!faces[n]) { const p = new Pix(48,48,.5); ANIMALS[n](p); faces[n] = p.outline().shade(); }
-  return faces[n].svg(size, size, `role="img" aria-label="${n}"`);
-}
-
 /* klepsydra 48×64: p = jaka część czasu została (0–1) */
 function hourglass(cv, p, t) {
   if (cv.width !== 48) { cv.width = 48; cv.height = 64; }

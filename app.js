@@ -296,11 +296,14 @@ function showStep() {
   let began = now() + 3000, last = null; // 3 sekundy na przeczytanie
   frame(`<section><p class="muted">${s.phase || `${esc(s.ex.cat)} · seria ${s.set} z ${s.sets}`}</p>
     <h1>${esc(s.ex.name)}</h1>${animTag(s.ex)}<p class="muted">${esc(s.ex.desc)}</p>
-    <p class="target">${s.target} ${unit(s.ex)}</p>
+    ${timed ? `<p class="target">${s.target} s</p>` : `<div class="stepper"><button id="minus" aria-label="Mniej">−</button><div><b id="reps">${s.target}</b><small>powt.${best(s.ex).top ? ` · rekord ${best(s.ex).top}` : ''}</small></div><button id="plus" aria-label="Więcej">+</button></div>`}
     <div class="time" id="t"></div></section>
     <footer><button class="big ok" id="done">✓ Gotowe</button>
     <button class="big" id="skip">Pomiń ćwiczenie</button></footer>`);
   setTime($('#t'), 3);
+  let reps = s.target; // można poprawić w trakcie serii
+  if (!timed) for (const [id, d] of [['#minus', -1], ['#plus', 1]])
+    $(id).onclick = () => { reps = Math.max(0, Math.min(999, reps + d)); $('#reps').textContent = reps; };
   drawAnim(view.querySelector('canvas[data-anim]'), Date.now());
   SND.next();
 
@@ -308,25 +311,14 @@ function showStep() {
     clearInterval(timer);
     const secs = Math.round((now() - began) / 1000);
     SND.done(); buzz(200);
-    if (timed) return record(secs);
-    let reps = s.target;
-    const ended = now(), record0 = best(s.ex).top;
-    frame(`<section><div class="check">${sprite('check','#fff',80)}</div><h1>Ile powtórzeń?</h1><p>${esc(s.ex.name)}</p>
-      <div class="stepper"><button id="minus" aria-label="Mniej">−</button><b id="reps">${reps}</b><button id="plus" aria-label="Więcej">+</button></div>
-      <p class="muted">Plan: ${s.target}${record0 ? ` · rekord: ${record0}` : ''}</p></section>
-      <footer><button class="big ok" id="ok">Zapisz</button></footer>`);
-    const step = d => { reps = Math.max(0, Math.min(999, reps + d)); $('#reps').textContent = reps; };
-    $('#minus').onclick = () => step(-1);
-    $('#plus').onclick = () => step(1);
-    $('#ok').onclick = () => record(secs, reps, (now() - ended) / 1000);
+    record(secs, timed ? undefined : reps);
   };
-  const record = (secs, reps, spent) => {
+  const record = (secs, reps) => {
     W.log.push({id: s.ex.id, name: s.ex.name, set: s.set, target: s.target, reps, unit: unit(s.ex), secs, skipped: false, g: groupOf(s.ex), met: metOf(s.ex)});
     W.i++;
     if (W.i >= W.steps.length) return finish(true);
     keep();
-    // czas wpisywania powtórzeń wlicza się w przerwę
-    if (!timed) return rest(Math.max(0, Math.round(s.rest - spent)));
+    if (!timed) return rest(s.rest);
     frame(`<section><div class="check">${sprite('check','#fff',80)}</div><h1>Zrobione!</h1></section>`);
     const run = W;
     setTimeout(() => { if (W === run) rest(s.rest); }, 1200);
