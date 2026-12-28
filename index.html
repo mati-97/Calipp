@@ -76,12 +76,14 @@ body{overscroll-behavior-y:contain}
 .avatars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .avatars button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;font-size:.85rem}
 .bmi{font-size:1.6rem;text-align:center;margin:8px 0}
-.anim{display:block;width:216px;height:162px;margin:6px auto;image-rendering:pixelated;background:#1c2127}
-.time svg{height:64px;width:auto}
+.anim{display:block;width:min(288px,100%);height:auto;aspect-ratio:4/3;margin:6px auto;image-rendering:pixelated;background:#1c2127}
+.time svg{height:72px;width:auto}
 .stepper{display:flex;justify-content:center;align-items:center;gap:20px}
 .stepper button{width:80px;height:80px;font-size:2.5rem}.stepper b{font-size:4rem;min-width:110px}
 .rec b{text-align:right;white-space:nowrap}.rec small{display:block;font-weight:400;color:#9aa5b1;font-size:.8rem}
 #workout header .body{height:52px;width:auto}
+#glass{width:120px;height:160px}
+#workout header .body{height:64px}
 </style>
 </head>
 <body>
@@ -95,9 +97,10 @@ body{overscroll-behavior-y:contain}
   <button data-tab="history">Historia</button>
 </div></div>
 <div id="workout" hidden></div>
-<script src="data.js?v=9"></script>
-<script src="anim.js?v=9"></script>
-<script src="ui.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="data.js?v=10"></script>
+<script src="gfx.js?v=10"></script>
+<script src="anim.js?v=10"></script>
+<script src="ui.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

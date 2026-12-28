@@ -300,6 +300,7 @@ function showStep() {
     <footer><button class="big ok" id="done">${timed ? '▶ Start odliczania' : '✓ Gotowe'}</button>
     <button class="big" id="skip">Pomiń ćwiczenie</button></footer>`);
   setTime($('#t'), timed ? clock(s.target) : '0:00');
+  drawAnim(view.querySelector('canvas[data-anim]'), Date.now());
   SND.next();
 
   const complete = () => {

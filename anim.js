@@ -57,7 +57,7 @@ const A = {
 };
 const CAT_ANIM = {Klatka:'pompki', Plecy:'superman', Barki:'pompki-pike', Ramiona:'dipy-krzeslo', Nogi:'przysiady', Brzuch:'brzuszki', Cardio:'pajacyki', Rozgrzewka:'marsz', 'Rozciąganie':'roz-tyl'};
 const animOf = ex => [ex.anim, ex.id, CAT_ANIM[ex.cat]].find(k => k && Object.hasOwn(A, k)) || 'pajacyki';
-const animTag = ex => `<canvas class="anim" data-anim="${animOf(ex)}" width="48" height="36" role="img" aria-label="Jak wykonać ćwiczenie"></canvas>`;
+const animTag = ex => `<canvas class="anim" data-anim="${animOf(ex)}" width="96" height="72" role="img" aria-label="Jak wykonać ćwiczenie"></canvas>`;
 
 const POSES = {};
 for (const k in A) POSES[k] = A[k].p.map(s => {
@@ -68,21 +68,33 @@ for (const k in A) POSES[k] = A[k].p.map(s => {
 function drawAnim(cv, time) {
   const k = cv.dataset.anim, frames = POSES[k], n = frames.length;
   const pos = time / 800 % n, i = Math.floor(pos);
-  const f = Math.max(0, Math.min(1, (pos - i - .15) / .7)); // krótki postój w każdej pozie
-  const P = frames[i].map((a,j) => a.map((v,d) => Math.round(v + (frames[(i+1)%n][j][d] - v) * f)));
+  let f = Math.max(0, Math.min(1, (pos - i - .15) / .7)); // krótki postój w każdej pozie
+  f = f*f*(3-2*f);
+  const [head,sh,hip,e,h,kn,ft,e2,h2,kn2,ft2] = frames[i].map((a,j) => a.map((v,d) => (v + (frames[(i+1)%n][j][d] - v) * f) * 3));
   const g = cv.getContext('2d');
-  const line = (a,b,size,color) => {
-    g.fillStyle = color;
-    const steps = Math.max(Math.abs(b[0]-a[0]), Math.abs(b[1]-a[1]), 1);
-    for (let s = 0; s <= steps; s++) g.fillRect(Math.round(a[0]+(b[0]-a[0])*s/steps) - (size>>1), Math.round(a[1]+(b[1]-a[1])*s/steps) - (size>>1), size, size);
+  g.clearRect(0,0,96,72);
+  const back = new Pix(144,108,2/3);
+  back.rect(0,101,144,3,'#4a5562');
+  (A[k].l || []).forEach(([x,y,x2,y2]) => back.limb([x*3,y*3],[x2*3,y2*3],1.6,1.6,'#b7773c'));
+  back.outline().draw(g);
+
+  const layer = paint => { const p = new Pix(144,108,2/3); paint(p); p.outline().shade().draw(g); };
+  const mid = (a,b,t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
+  const leg = (p,knee,foot,skin,shorts) => {
+    p.limb(hip,knee,4.6,3.2,skin).limb(hip,mid(hip,knee,.65),5,4,shorts).limb(knee,foot,3.2,2,skin);
+    p.oval(foot[0],foot[1],3.6,2.6,'#eef1f4');
   };
-  g.clearRect(0,0,48,36);
-  g.fillStyle = '#4a5562'; g.fillRect(0,34,48,1);
-  (A[k].l || []).forEach(([x,y,x2,y2]) => line([x,y],[x2,y2],1,'#b7773c'));
-  const [head,sh,hip,e,h,kn,ft,e2,h2,kn2,ft2] = P;
-  line(sh,e2,2,'#7c8a99'); line(e2,h2,2,'#7c8a99'); line(hip,kn2,2,'#1f8f8f'); line(kn2,ft2,2,'#1f8f8f');
-  line(sh,hip,3,'#22d3ee'); line(head,sh,2,'#eef1f4');
-  line(hip,kn,2,'#2bbcd4'); line(kn,ft,2,'#2bbcd4'); line(sh,e,2,'#eef1f4'); line(e,h,2,'#eef1f4');
-  g.fillStyle = '#eef1f4'; g.fillRect(head[0]-2,head[1]-1,5,3); g.fillRect(head[0]-1,head[1]-2,3,5);
+  const arm = (p,elbow,hand,skin,shirt) => {
+    p.limb(sh,elbow,3.2,2.3,skin).limb(sh,mid(sh,elbow,.4),3.6,3,shirt).limb(elbow,hand,2.3,1.7,skin).oval(hand[0],hand[1],2.4,2.4,skin);
+  };
+  layer(p => { leg(p,kn2,ft2,'#b9835f','#22385a'); });
+  layer(p => { arm(p,e2,h2,'#b9835f','#16849b'); });
+  layer(p => { p.limb(sh,head,2.6,2.6,'#f0b98d').limb(sh,mid(sh,hip,.9),6.4,4.6,'#22c1e0').limb(mid(sh,hip,.8),hip,4.8,4.8,'#2f4a73'); });
+  layer(p => { // głowa z włosami po stronie przeciwnej do barków
+    const dx = head[0]-sh[0], dy = head[1]-sh[1], d = Math.hypot(dx,dy) || 1;
+    p.oval(head[0],head[1],6.2,6.2,'#5a3a22').oval(head[0]-dx/d*2.2,head[1]-dy/d*2.2,5,5,'#f0b98d');
+  });
+  layer(p => leg(p,kn,ft,'#f0b98d','#2f4a73'));
+  layer(p => arm(p,e,h,'#f0b98d','#1aa7c4'));
 }
 setInterval(() => document.querySelectorAll('canvas[data-anim]').forEach(c => { if (c.offsetParent) drawAnim(c, Date.now()); }), 80);
