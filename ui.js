@@ -67,6 +67,20 @@ const TEMPLATES = [
   ['Góra / dół, 4 dni (drążek)', {1:'plan-3', 2:'plan-5', 4:'plan-4', 5:'plan-5'}]
 ];
 
+function dayColors(list) { // tło dnia w kolorach trenowanych partii
+  const colors = [...new Set(list.flatMap(groupsOf))].map(g => GROUPS[g][1]);
+  if (list.length && !colors.length) colors.push('#22a85a');
+  return colors.length ? `background:linear-gradient(90deg,${colors.map((c,i) => `${c} ${i*100/colors.length}% ${(i+1)*100/colors.length}%`).join(',')})` : '';
+}
+function weekStrip() {
+  const t = new Date(), offset = (t.getDay() + 6) % 7;
+  return `<div class="cal week">${['Pn','Wt','Śr','Cz','Pt','So','Nd'].map((name,i) => {
+    const day = new Date(t.getFullYear(), t.getMonth(), t.getDate() - offset + i), key = day.toDateString();
+    const bg = dayColors(db.history.filter(h => new Date(h.date).toDateString() === key));
+    return `<button class="day ${i === offset ? 'now' : ''} ${bg ? 'hit' : ''}" style="${bg}" data-week="${key}"><small>${name}</small>${day.getDate()}</button>`;
+  }).join('')}</div>`;
+}
+
 let month = new Date(), picked = '';
 function calendar() {
   const y = month.getFullYear(), m = month.getMonth();
@@ -76,10 +90,8 @@ function calendar() {
   let cells = ['Pn','Wt','Śr','Cz','Pt','So','Nd'].map(d => `<span class="dow">${d}</span>`).join('') + '<span></span>'.repeat(offset);
   for (let n = 1; n <= days; n++) {
     const key = new Date(y,m,n).toDateString(), list = byDay[key] || [];
-    const colors = [...new Set(list.flatMap(groupsOf))].map(g => GROUPS[g][1]);
-    if (list.length && !colors.length) colors.push('#22a85a');
-    const bg = colors.length ? `background:linear-gradient(90deg,${colors.map((c,i) => `${c} ${i*100/colors.length}% ${(i+1)*100/colors.length}%`).join(',')})` : '';
-    cells += `<button class="day ${key === new Date().toDateString() ? 'now' : ''} ${colors.length ? 'hit' : ''}" style="${bg}" data-day="${key}">${n}</button>`;
+    const bg = dayColors(list);
+    cells += `<button class="day ${key === new Date().toDateString() ? 'now' : ''} ${bg ? 'hit' : ''}" style="${bg}" data-day="${key}">${n}</button>`;
   }
   const sel = byDay[picked] || [];
   main.innerHTML = `<h1>Kalendarz</h1>
@@ -135,7 +147,7 @@ function profile() {
     <div class="card">${field('age', 'Wiek (lata)', db.age, 'do kalorii')}<p class="muted">Kalorie uwzględnią płeć, gdy podasz też wzrost, wagę i wiek. Bez tego liczę je tylko z wagi.</p></div>
     ${recordsCard()}
     <h2>Wybierz awatar</h2><div class="avatars">${Object.keys(ANIMALS).map(n => `<button data-av="${n}" class="${(db.avatar || 'Lis') === n ? 'ok' : ''}">${animal(n, 48)}<span>${n}</span></button>`).join('')}</div>
-    <p class="muted center">Wersja aplikacji: 10</p>`;
+    <p class="muted center">Wersja aplikacji: 11</p>`;
   const redo = () => { const y = window.scrollY; save(); profile(); window.scrollTo(0,y); };
   const bind = (id, key, min, max) => $('#'+id).onchange = e => {
     db[key] = e.target.value ? num(e.target.value, min, max) : 0;

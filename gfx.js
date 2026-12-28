@@ -105,39 +105,37 @@ function bodyIcon(cat, size = 44) {
   return bodyPix(cat).svg(Math.round(size*40/64), size, `class="body" role="img" aria-label="${cat}${cat === 'Plecy' ? ' (widok z tyłu)' : ''}"`);
 }
 
-/* cieszący się ludek */
+/* cieszący się zielony ludek 22×24 */
 function cheer() {
   const frame = up => {
-    const p = new Pix(48,56,.5), skin = '#f0b98d', dy = up ? 0 : 3;
+    const p = new Pix(22,24), c = '#4ade80';
     for (const s of [-1,1]) {
-      const x = v => 24 + s*v, hand = up ? [x(19),4] : [x(20),24];
-      p.limb([x(4),34+dy],[x(up?9:7),42],3.5,3,'#2f4a73').limb([x(up?9:7),42],[x(up?12:8),51],2.6,2,skin).oval(x(up?13:9),52,4,2.5,'#eef1f4');
-      const elbow = up ? [x(14),15] : [x(14),28];
-      p.limb([x(6),22+dy],elbow,3,2.4,skin).limb(elbow,hand,2.3,2,skin).oval(hand[0],hand[1],2.6,2.6,skin);
+      const x = v => 11 + s*v;
+      if (up) p.limb([x(3),9],[x(7),6.5],1.1,1,c).limb([x(7),6.5],[x(9.5),1.5],1,.9,c)
+        .limb([x(1.2),15],[x(4),18.5],1.4,1.1,c).limb([x(4),18.5],[x(7.5),23],1.1,1,c);
+      else p.limb([x(2),10],[x(6),10],1.1,1,c).limb([x(6),10],[x(10),10],1,.9,c)
+        .limb([x(1.2),15],[x(3),18.5],1.4,1.1,c).limb([x(3),18.5],[x(4),23],1.1,1,c);
     }
-    p.poly([[16,19+dy],[32,19+dy],[29,35+dy],[19,35+dy]],'#22a85a');
-    p.oval(24,12+dy,7,7.5,skin).oval(24,7+dy,7.5,4,'#5a3a22');
-    p.rect(20,11+dy,2,3,INK).rect(26,11+dy,2,3,INK).rect(21,16+dy,6,1,INK).rect(22,17+dy,4,1,INK);
-    return p.outline().shade().rects();
+    p.oval(11,4.5,3,3,c).poly([[7.5,8],[14.5,8],[13,16],[9,16]],c);
+    return p.rects();
   };
-  return `<svg class="cheer" width="144" height="168" viewBox="0 0 24 28" shape-rendering="crispEdges" aria-hidden="true"><g class="f1">${frame(true)}</g><g class="f2">${frame(false)}</g></svg>`;
+  return `<svg class="cheer" width="88" height="96" viewBox="0 0 22 24" shape-rendering="crispEdges" aria-hidden="true"><g class="f1">${frame(true)}</g><g class="f2">${frame(false)}</g></svg>`;
 }
 
-/* cyfry zegara 10×14 */
-const SEG = {0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg'};
-const SEGPOS = {a:[[2,1.5],[7,1.5]], b:[[8.5,3],[8.5,6]], c:[[8.5,8],[8.5,11]], d:[[2,12.5],[7,12.5]], e:[[1.5,8],[1.5,11]], f:[[1.5,3],[1.5,6]], g:[[2,7],[7,7]]};
+/* cyfry zegara (siatka 3×5) */
+const DIGITS = {0:'111101101101111',1:'010110010010111',2:'111001111100111',3:'111001111001111',4:'101101111001001',
+  5:'111100111001111',6:'111100111101111',7:'111001001001001',8:'111101111101111',9:'111101111001111',':':'01010'};
 function setTime(el, text) {
   text = String(text);
   if (el.getAttribute('aria-label') === text) return;
-  const w = [...text].reduce((a,c) => a + (c === ':' ? 6 : 12), -2), p = new Pix(w+2, 16, .625);
-  let x = 1;
+  let x = 0, out = '';
   for (const c of text) {
-    if (c === ':') { p.rect(x+1,4.8,3.2,3.2,'#eef1f4').rect(x+1,11.2,3.2,3.2,'#eef1f4'); x += 6; continue; }
-    for (const s of SEG[c]) { const [a,b] = SEGPOS[s]; p.limb([a[0]+x,a[1]+1],[b[0]+x,b[1]+1],1.5,1.5,'#eef1f4'); }
-    x += 12;
+    const w = c === ':' ? 1 : 3;
+    [...DIGITS[c]].forEach((b,i) => { if (b === '1') out += `<rect x="${x + i%w}" y="${Math.floor(i/w)}" width="1" height="1"/>`; });
+    x += w + 1;
   }
   el.setAttribute('aria-label', text);
-  el.innerHTML = p.svg(Math.round(p.w*96/p.h), 96, 'aria-hidden="true"');
+  el.innerHTML = `<svg width="${(x-1)*18}" height="90" viewBox="0 0 ${x-1} 5" fill="currentColor" shape-rendering="crispEdges">${out}</svg>`;
 }
 
 /* awatary: zwierzaki 48×48 */

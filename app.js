@@ -86,7 +86,7 @@ function planSummary(p) {
 function today() {
   const d = new Date().getDay(), p = planById(db.week[d]);
   const done = db.history.filter(h => new Date(h.date).toDateString() === new Date().toDateString());
-  main.innerHTML = `<h1>${DAYS[d]}</h1>` +
+  main.innerHTML = weekStrip() + `<h1>${DAYS[d]}</h1>` +
     (done.length ? todayCard(done) : '') +
     (p ? `<div class="card"><h2>${esc(p.name)}</h2><p class="muted">${planSummary(p)}</p>
       <ul>${p.items.map(i => { const e = exById(i.ex); return `<li>${esc(e.name)}: ${i.sets} × ${i.target} ${unit(e)}</li>`; }).join('')}</ul>
@@ -95,6 +95,7 @@ function today() {
     extras() + `<h2>Mój tydzień</h2><div class="card">${[1,2,3,4,5,6,0].map(n => `<label class="row">${DAYS[n]}
       <select data-day="${n}">${opts([['','odpoczynek'], ...db.plans.map(p => [p.id,p.name])], db.week[n] || '')}</select></label>`).join('')}</div>`;
   bindExtras();
+  main.querySelectorAll('[data-week]').forEach(b => b.onclick = () => { picked = b.dataset.week; month = new Date(picked); tab = 'calendar'; render(); });
   if (p) $('#go').onclick = () => start(p);
   main.querySelectorAll('[data-day]').forEach(s => s.onchange = () => { db.week[s.dataset.day] = s.value; save(); render(); });
 }
@@ -292,14 +293,14 @@ function showStep() {
   keep();
   const s = W.steps[W.i];
   const timed = s.ex.type === 't';
-  let began = now(), running = !timed, last = null;
+  let began = now() + 3000, last = null; // 3 sekundy na przeczytanie
   frame(`<section><p class="muted">${s.phase || `${esc(s.ex.cat)} · seria ${s.set} z ${s.sets}`}</p>
     <h1>${esc(s.ex.name)}</h1>${animTag(s.ex)}<p class="muted">${esc(s.ex.desc)}</p>
     <p class="target">${s.target} ${unit(s.ex)}</p>
     <div class="time" id="t"></div></section>
-    <footer><button class="big ok" id="done">${timed ? '▶ Start odliczania' : '✓ Gotowe'}</button>
+    <footer><button class="big ok" id="done">✓ Gotowe</button>
     <button class="big" id="skip">Pomiń ćwiczenie</button></footer>`);
-  setTime($('#t'), timed ? clock(s.target) : '0:00');
+  setTime($('#t'), 3);
   drawAnim(view.querySelector('canvas[data-anim]'), Date.now());
   SND.next();
 
@@ -333,13 +334,18 @@ function showStep() {
 
   const count = () => every(() => {
     const el = (now() - began) / 1000;
-    if (!timed) { setTime($('#t'), clock(el)); return; }
-    if (el < 0) { // 3 sekundy na przygotowanie
+    $('#t').classList.toggle('ready', el < 0);
+    if (el < 0) { // przygotowanie: 3, 2, 1
       const n = Math.ceil(-el);
       setTime($('#t'), n);
       if (n !== last) { last = n; SND.tick(); }
       return;
     }
+    if (!timed) {
+      if (last !== 'go') { last = 'go'; SND.next(); }
+      setTime($('#t'), clock(el)); return;
+    }
+    if (last === 1) SND.next(); // start
     const left = Math.ceil(s.target - el);
     if (left <= 0) return complete();
     if (last !== null && left <= 3 && left !== last) SND.tick();
@@ -347,13 +353,6 @@ function showStep() {
     setTime($('#t'), clock(left));
   });
 
-  const begin = () => {
-    if (running) return complete();
-    running = true; began = now() + 3000;
-    $('#done').textContent = '✓ Gotowe';
-    $('#done').onclick = () => { if (now() > began) complete(); };
-    count();
-  };
   $('#skip').onclick = () => {
     clearInterval(timer);
     // pomija wszystkie pozostałe serie tego ćwiczenia
@@ -364,10 +363,8 @@ function showStep() {
     if (W.i >= W.steps.length) return finish(true);
     showStep();
   };
-  $('#done').onclick = begin;
-  clearInterval(timer);
-  if (!timed) count();
-  else if (s.phase) begin(); // rozgrzewka i rozciąganie startują same
+  $('#done').onclick = () => { if (now() > began) complete(); };
+  count();
 }
 
 function rest(secs) {
