@@ -146,8 +146,8 @@ function profile() {
     <div class="card">${field('height', 'Wzrost (cm)', db.height, 'np. 175')}${field('kg', 'Waga (kg)', db.weight, '70')}<div id="bmi">${bmiCard()}</div></div>
     <div class="card">${field('age', 'Wiek (lata)', db.age, 'do kalorii')}<p class="muted">Kalorie uwzględnią płeć, gdy podasz też wzrost, wagę i wiek. Bez tego liczę je tylko z wagi.</p></div>
     ${recordsCard()}
-    <h2>Wybierz awatar</h2><p class="muted">${db.sex ? `Lista: ${db.sex === 'f' ? 'kobieca' : 'męska'} (${Object.keys(ANIMALS).length})` : 'Wybierz płeć u góry, aby zobaczyć swoją listę. Teraz widzisz męską.'}</p><div class="avatars">${Object.keys(ANIMALS).map(n => `<button data-av="${n}" class="${(db.avatar === 'Królik' ? 'Zając' : Object.hasOwn(ANIMALS, db.avatar) ? db.avatar : 'Lew') === n ? 'ok' : ''}">${animal(n, 80)}<span>${n}</span></button>`).join('')}</div>
-    <p class="muted center">Wersja aplikacji: 15</p>`;
+    <h2>Wybierz awatar</h2><p class="muted">${db.sex ? `Lista: ${db.sex === 'f' ? 'kobieca' : 'męska'} (${Object.keys(ANIMALS).length})` : 'Wybierz płeć u góry, aby zobaczyć swoją listę. Teraz widzisz męską.'}</p><div class="avatars">${Object.keys(ANIMALS).map(n => `<button data-av="${n}" class="${(Object.hasOwn(ANIMALS, db.avatar) ? db.avatar : 'Lew') === n ? 'ok' : ''}">${animal(n, 80)}<span>${n}</span></button>`).join('')}</div>
+    <p class="muted center">Wersja aplikacji: 16</p>`;
   const redo = () => { const y = window.scrollY; save(); profile(); window.scrollTo(0,y); };
   const bind = (id, key, min, max) => $('#'+id).onchange = e => {
     db[key] = e.target.value ? num(e.target.value, min, max) : 0;
