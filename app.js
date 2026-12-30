@@ -21,12 +21,14 @@ if (!db) db = DEFAULTS();
 function upgrade() {
   DEFAULTS().exercises.forEach(e => { if ((e.cat === 'Rozgrzewka' || e.cat === 'Rozciąganie') && !db.exercises.some(x => x.id === e.id)) db.exercises.push(e); });
   db.warmup ??= true; db.stretch ??= true;
+  return migrate();
 }
-upgrade();
+const migrated = upgrade();
 const save = () => {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
   catch (e) { say('Nie udało się zapisać danych w telefonie.'); }
 };
+if (migrated) save();
 const exById = id => db.exercises.find(e => e.id === id);
 const planById = id => db.plans.find(p => p.id === id);
 const unit = ex => ex.type === 't' ? 's' : 'powt.';
@@ -62,6 +64,7 @@ let tab = 'today';
 const main = $('#main');
 
 function render() {
+  drawAvatar();
   if (location.hash !== '#' + tab) window.history.pushState(null, '', '#' + tab);
   document.querySelectorAll('#drawer [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   ({today, calendar, plans, exercises, history: historyScreen, profile})[tab]();
@@ -165,6 +168,7 @@ function exercises() {
       ${list.map(e => `<details class="ex" ${fold(e.id)}><summary>${esc(e.name)}</summary>
         ${animTag(e)}
         <p class="muted">${esc(e.desc) || 'Brak opisu.'}</p><p class="muted">Liczone w ${e.type === 't' ? 'sekundach' : 'powtórzeniach'}</p>
+        <p class="muted">${String(ptsOf(e)).replace('.', ',')} pkt za ${e.type === 't' ? 'sekundę' : 'powtórzenie'}</p>
         <p>${sprite('flame','#ff8a2a',18)} ok. ${perMin(e)} kcal na minutę (dla Ciebie)</p>
         <button data-id="${e.id}">Edytuj</button></details>`).join('')}</details>` : ''; }).join('');
   main.querySelectorAll('[data-key]').forEach(d => d.ontoggle = () => d.open ? opened.add(d.dataset.key) : opened.delete(d.dataset.key));
@@ -179,13 +183,14 @@ function editExercise(orig) {
     <label>Partia<select id="cat">${opts(CATS.map(c=>[c,c]), e.cat)}</select></label>
     <label>Liczone w<select id="type">${opts([['r','powtórzeniach'],['t','sekundach']], e.type)}</select></label>
     <label>Intensywność (do kalorii)<select id="met">${opts([...new Set([2.3,2.8,3,3.5,3.8,4.8,6.5,7.5,11, metOf(e)])].sort((a,b) => a-b).map(m => [String(m), m + ' MET']), String(metOf(e)))}</select></label>
+    <label>Trudność (punkty)<select id="diff">${opts([['','domyślna'], ['1','1 – bardzo łatwe'], ['2','2 – łatwe'], ['3','3 – średnie'], ['4','4 – trudne'], ['5','5 – bardzo trudne']], String(e.diff || ''))}</select></label>
     <label>Animacja<select id="anim">${opts(db.exercises.filter(x => Object.hasOwn(A, x.id)).map(x => [x.id, x.name]), animOf(e))}</select></label>
     <label>Opis<textarea id="desc" rows="3" maxlength="300">${esc(e.desc)}</textarea></label>
     <button class="big ok" id="save">Zapisz</button>
     <div class="btns"><button id="cancel">Anuluj</button>${orig ? '<button class="bad" id="remove">Usuń</button>' : ''}</div>`;
   window.scrollTo(0,0);
   $('#save').onclick = () => {
-    const data = {name: $('#name').value.trim(), cat: $('#cat').value, type: $('#type').value, desc: $('#desc').value.trim(), met: Number($('#met').value), anim: $('#anim').value};
+    const data = {name: $('#name').value.trim(), cat: $('#cat').value, type: $('#type').value, desc: $('#desc').value.trim(), met: Number($('#met').value), anim: $('#anim').value, diff: Number($('#diff').value)};
     if (!data.name) return say('Podaj nazwę.');
     if (orig) Object.assign(orig, data); else db.exercises.push({id: uid(), ...data});
     save(); render();
@@ -205,8 +210,8 @@ function historyScreen() {
   main.innerHTML = `<h1>Historia</h1>
     <p class="muted">Treningi łącznie: ${db.history.length} · w ostatnich 7 dniach: ${week}</p>` +
     (db.history.length ? [...db.history].reverse().map(h => `<details class="card">
-      <summary><b>${esc(h.plan)}</b><br><span class="muted">${new Date(h.date).toLocaleString('pl-PL',{dateStyle:'medium',timeStyle:'short'})} · ${clock(h.secs)} · ${kcalOf(h)} kcal · serie ${h.done}/${h.total}${h.full ? '' : ' · przerwany'}</span></summary>
-      <ul>${h.log.map(l => `<li>${esc(l.name)}, seria ${l.set}: ${logText(l)}</li>`).join('')}</ul>
+      <summary><b>${esc(h.plan)}</b><br><span class="muted">${new Date(h.date).toLocaleString('pl-PL',{dateStyle:'medium',timeStyle:'short'})} · ${clock(h.secs)} · ${kcalOf(h)} kcal · +${fmt(h.xp || 0)} pkt · serie ${h.done}/${h.total}${h.full ? '' : ' · przerwany'}</span></summary>
+      <ul>${sets(h).map(l => `<li>${esc(l.name)}, seria ${l.set}: ${logText(l)}</li>`).join('')}</ul>
       <button class="bad" data-del="${h.date}">Usuń wpis</button></details>`).join('') : '<div class="card">Tu pojawią się ukończone treningi.</div>') +
     `<h2>Kopia zapasowa i ustawienia</h2><div class="card">
       <div class="btns"><button id="exp">Eksportuj dane</button><button id="imp">Importuj dane</button></div>
@@ -228,12 +233,14 @@ function historyScreen() {
   $('#file').onchange = async e => {
     try {
       const d = JSON.parse(await e.target.files[0].text());
+      const oldLog = h => h.log.every(l => typeof l.name === 'string' && [l.set,l.target,l.secs].every(Number.isFinite) && ['s','powt.'].includes(l.unit) && (l.reps === undefined || Number.isFinite(l.reps)));
+      const newLog = h => typeof h.g === 'string' && Number.isFinite(h.xp) && h.log.every(([id, ...v]) => safe({id}) && v.every(Number.isFinite));
       // Identyfikatory trafiają do HTML, więc dopuszczamy tylko bezpieczne znaki.
       const safe = x => /^[\w-]+$/.test(x.id);
-      const ok = d.v === 1 && d.exercises.every(safe) && d.plans.every(p => safe(p) && LEVELS.includes(p.level) &&
+      const ok = [1,2].includes(d.v) && d.exercises.every(safe) && d.plans.every(p => safe(p) && LEVELS.includes(p.level) &&
         p.items.every(i => d.exercises.some(x => x.id === i.ex) && [i.sets,i.target,i.rest].every(Number.isFinite))) &&
-        d.history.every(h => [h.date,h.secs,h.done,h.total].every(Number.isFinite) &&
-          h.log.every(l => [l.set,l.target,l.secs].every(Number.isFinite) && ['s','powt.'].includes(l.unit) && (l.reps === undefined || Number.isFinite(l.reps))));
+        Object.entries(d.ref || {}).every(([id, r]) => safe({id}) && typeof r[0] === 'string' && ['r','t'].includes(r[1])) &&
+        d.history.every(h => [h.date,h.secs,h.done,h.total].every(Number.isFinite) && (h.g === undefined ? oldLog(h) : newLog(h)));
       if (!ok) throw 0;
       if (!await ask('Zastąpić obecne dane danymi z pliku?', 'Zastąp')) return;
       db = d; upgrade(); save(); drawAvatar(); render();
@@ -387,8 +394,10 @@ function rest(secs) {
 function finish(full) {
   clearInterval(timer);
   const done = W.log.filter(l => !l.skipped).length;
-  const rec = {date: Date.now(), plan: W.plan, secs: Math.round((now() - W.t0)/1000), done, total: W.steps.length, full, log: W.log};
-  rec.kcal = kcalOf(rec);
+  const base = {date: Date.now(), plan: W.plan, secs: Math.round((now() - W.t0)/1000), done, total: W.steps.length, full};
+  base.kcal = kcalOf({...base, log: W.log});
+  const before = level();
+  const rec = pack(base, W.log);
   localStorage.removeItem(RUN);
   if (done) { db.history.push(rec); save(); }
   const close = () => {
@@ -399,10 +408,18 @@ function finish(full) {
   if (!full || !done) return close();
   SND.finish(); buzz([300,100,300]);
   view.innerHTML = `<section><div class="check">${sprite('check','#fff',80)}</div><h1>Trening ukończony!</h1>
-    ${stats(rec.secs, rec.kcal)}<p>Wykonane serie: ${done} z ${rec.total}</p></section>
+    ${stats(rec.secs, rec.kcal, rec.xp)}<p>Wykonane serie: ${done} z ${rec.total}</p>
+    ${levelUp(before)}</section>
     <footer><button class="big ok" id="close">Zamknij</button></footer>`;
   W = {finished: true};
   $('#close').onclick = close;
+}
+
+function levelUp(before) {
+  const n = level();
+  if (n <= before) return '';
+  const fresh = Object.keys(ANIMALS).filter(a => avLevel(a) > before && avLevel(a) <= n);
+  return `<h2 class="up">Nowy poziom: ${n}!</h2>` + fresh.map(a => `<p>${animal(a, 96)}<br>Odblokowany awatar: ${a}</p>`).join('');
 }
 
 const TABS = ['today','calendar','plans','exercises','history','profile'];

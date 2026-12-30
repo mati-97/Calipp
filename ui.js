@@ -18,17 +18,17 @@ function hourly() { // kcal na godzinę przy 1 MET
 const perMin = ex => (metOf(ex) * hourly() / 60).toFixed(1).replace('.', ',');
 const logKcal = l => l.skipped ? 0 : (Number(l.met) || metOf(db.exercises.find(e => e.name === l.name))) * hourly() * l.secs / 3600;
 function kcalOf(h) {
-  if (Number(h.kcal)) return Math.round(h.kcal);
+  if (h.g !== undefined || Number(h.kcal)) return Math.round(Number(h.kcal) || 0);
   const active = h.log.reduce((a,l) => a + (l.skipped ? 0 : l.secs), 0);
   return Math.round(h.log.reduce((a,l) => a + logKcal(l), 0) + REST_MET * hourly() * Math.max(0, h.secs - active) / 3600);
 }
-const stats = (secs, kcal) => `<div class="stats"><span>${sprite('clock','#cfe8ff',30)} ${clock(secs)}</span><span>${sprite('flame','#ff8a2a',30)} ${kcal} kcal</span></div>`;
+const stats = (secs, kcal, xp) => `<div class="stats">${xp === undefined ? '' : `<span class="xp">+${fmt(xp)} pkt</span>`}<span>${sprite('clock','#cfe8ff',30)} ${clock(secs)}</span><span>${sprite('flame','#ff8a2a',30)} ${kcal} kcal</span></div>`;
 function todayCard(done) {
   const sum = f => done.reduce((a,h) => a + f(h), 0);
   return `<div class="card center done">${cheer()}<h2>${done.some(h => h.full) ? 'Trening ukończony!' : 'Trening zaliczony!'}</h2>
-    ${stats(sum(h => h.secs), sum(kcalOf))}
+    ${stats(sum(h => h.secs), sum(kcalOf), sum(h => h.xp || 0))}
     <details id="details"><summary>Szczegóły</summary>${done.map(h => `<p><b>${esc(h.plan)}</b><br>${h.done}/${h.total} serii · ${clock(h.secs)} · ${kcalOf(h)} kcal</p>
-      <ul>${h.log.map(l => `<li>${esc(l.name)}, seria ${l.set}: ${logText(l)}</li>`).join('')}</ul>`).join('')}</details></div>`;
+      <ul>${sets(h).map(l => `<li>${esc(l.name)}, seria ${l.set}: ${logText(l)}</li>`).join('')}</ul>`).join('')}</details></div>`;
 }
 
 /* okienka w stylu aplikacji zamiast systemowych */
@@ -57,9 +57,7 @@ function groupOf(ex) {
   if (ex.id === 'podciaganie-podchwyt') return 'pull';
   return {Klatka:'push', Barki:'push', Ramiona:'push', Plecy:'pull', Nogi:'legs', Brzuch:'core', Cardio:'core'}[ex.cat] || '';
 }
-const groupsOf = h => [...new Set(h.log.filter(l => !l.skipped)
-  .map(l => l.g !== undefined ? l.g : groupOf(db.exercises.find(e => e.name === l.name)))
-  .filter(g => Object.hasOwn(GROUPS, g)))];
+const groupsOf = h => (h.g || '').split(' ').filter(g => Object.hasOwn(GROUPS, g));
 
 const TEMPLATES = [
   ['Całe ciało, 3 dni (start)', {1:'plan-0', 3:'plan-0', 5:'plan-0'}],
@@ -117,8 +115,8 @@ const logText = l => l.skipped ? 'pominięte' : l.unit === 's' ? `${l.secs} s` :
 const POPULAR = ['pompki','podciaganie','przysiady','dipy-krzeslo','brzuszki','wykroki','burpees','plank'];
 function best(ex) {
   let top = 0, date = 0;
-  db.history.forEach(h => h.log.forEach(l => {
-    if (l.skipped || (l.id ? l.id !== ex.id : l.name !== ex.name)) return;
+  db.history.forEach(h => sets(h).forEach(l => {
+    if (l.skipped || l.id !== ex.id) return;
     const v = ex.type === 't' ? (l.unit === 's' ? l.secs : 0) : (l.reps || 0);
     if (v > top) { top = v; date = h.date; }
   }));
@@ -129,7 +127,24 @@ const recordsCard = () => `<h2>Rekordy</h2><div class="card">${POPULAR.map(exByI
   return `<div class="row rec"><span>${bodyIcon(e.cat, 30)} ${esc(e.name)}</span><b>${r.top ? `${r.top} ${unit(e)}<small>${new Date(r.date).toLocaleDateString('pl-PL')}</small>` : '—'}</b></div>`;
 }).join('')}<p class="muted">Najlepsza pojedyncza seria z Twoich treningów.</p></div>`;
 
-const drawAvatar = () => $('#me').innerHTML = animal(db.avatar);
+function lvlBadge(n) { // pikselowy medal z numerem poziomu
+  const p = new Pix(16,16);
+  p.oval(8,8,7,7,'#f2c230');
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (p.get(x,y) && x+y < 10) p.set(x,y,'#ffe27a'); else if (p.get(x,y) && x+y > 20) p.set(x,y,'#b9841a');
+  p.oval(8,8,5.3,5.3,'#1c2127').outline();
+  const t = String(n), x0 = 8 - Math.floor((t.length*4 - 1) / 2) - (t.length === 1 ? 1 : 0);
+  [...t].forEach((c,i) => [...DIGITS[c]].forEach((b,j) => { if (b === '1') p.set(x0 + i*4 + j%3, 5 + Math.floor(j/3), '#fff'); }));
+  return p.svg(32, 32, `class="lvl" role="img" aria-label="Poziom ${n}"`);
+}
+const drawAvatar = () => $('#me').innerHTML = animal(avatarOf()) + lvlBadge(level());
+
+function levelBlock() {
+  const xp = xpTotal(), n = level(xp), from = lvlXp(n), to = lvlXp(n+1);
+  return `<h2>Poziom ${n}</h2><progress max="${to-from}" value="${n >= MAX_LVL ? to-from : xp-from}" aria-label="Postęp do następnego poziomu"></progress>`;
+}
+const avatarButton = n => avLevel(n) <= level()
+  ? `<button data-av="${n}" class="${avatarOf() === n ? 'ok' : ''}">${animal(n, 80)}<span>${n}</span></button>`
+  : `<button class="locked" disabled aria-label="Awatar od poziomu ${avLevel(n)}">${animal(n, 80)}<b>lvl. ${avLevel(n)}</b><span>???</span></button>`;
 
 function bmiCard() {
   if (!db.height) return '<p class="muted">Podaj wzrost i wagę, aby zobaczyć BMI.</p>';
@@ -141,13 +156,13 @@ function bmiCard() {
 
 function profile() {
   const field = (id, label, value, hint) => `<label>${label}<input id="${id}" type="number" inputmode="numeric" value="${value || ''}" placeholder="${hint}"></label>`;
-  main.innerHTML = `<h1>Profil</h1><div class="card center">${animal(db.avatar, 160)}</div>
+  main.innerHTML = `<h1>Profil</h1><div class="card center">${animal(avatarOf(), 160)}${levelBlock()}</div>
     <div class="card"><p>Płeć</p><div class="btns">${[['f','Kobieta'],['m','Mężczyzna']].map(([k,l]) => `<button data-sex="${k}" class="${db.sex === k ? 'ok' : ''}" aria-pressed="${db.sex === k}">${l}</button>`).join('')}</div></div>
     <div class="card">${field('height', 'Wzrost (cm)', db.height, 'np. 175')}${field('kg', 'Waga (kg)', db.weight, '70')}<div id="bmi">${bmiCard()}</div></div>
     <div class="card">${field('age', 'Wiek (lata)', db.age, 'do kalorii')}<p class="muted">Kalorie uwzględnią płeć, gdy podasz też wzrost, wagę i wiek. Bez tego liczę je tylko z wagi.</p></div>
     ${recordsCard()}
-    <h2>Wybierz awatar</h2><p class="muted">${db.sex ? `Lista: ${db.sex === 'f' ? 'kobieca' : 'męska'} (${Object.keys(ANIMALS).length})` : 'Wybierz płeć u góry, aby zobaczyć swoją listę. Teraz widzisz męską.'}</p><div class="avatars">${Object.keys(ANIMALS).map(n => `<button data-av="${n}" class="${(Object.hasOwn(ANIMALS, db.avatar) ? db.avatar : 'Lew') === n ? 'ok' : ''}">${animal(n, 80)}<span>${n}</span></button>`).join('')}</div>
-    <p class="muted center">Wersja aplikacji: 16</p>`;
+    <h2>Wybierz awatar</h2><div class="avatars">${Object.keys(ANIMALS).map(avatarButton).join('')}</div>
+    <p class="muted center">Wersja aplikacji: 18</p>`;
   const redo = () => { const y = window.scrollY; save(); profile(); window.scrollTo(0,y); };
   const bind = (id, key, min, max) => $('#'+id).onchange = e => {
     db[key] = e.target.value ? num(e.target.value, min, max) : 0;
