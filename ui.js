@@ -32,11 +32,11 @@ function todayCard(done) {
 }
 
 /* okienka w stylu aplikacji zamiast systemowych */
-function dialog(msg, yes, no) {
+function dialog(msg, yes, no, art) {
   return new Promise(res => {
     const d = document.createElement('div');
     d.className = 'modal';
-    d.innerHTML = `<div class="card" role="dialog" aria-modal="true">${sprite('warn','#f2c230',72)}<p>${esc(msg)}</p>
+    d.innerHTML = `<div class="card" role="dialog" aria-modal="true">${art || sprite('warn','#f2c230',72)}<p>${esc(msg)}</p>
       <button class="big ok" data-v="1">${yes}</button>${no ? `<button class="big" data-v="">${no}</button>` : ''}</div>`;
     d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); res(!!b.dataset.v); });
     document.body.append(d);
@@ -112,7 +112,6 @@ function calendar() {
 const logText = l => l.skipped ? 'pominięte' : l.unit === 's' ? `${l.secs} s` : `${l.reps ?? l.target} powt. (${clock(l.secs)})`;
 
 /* rekordy: najlepsza pojedyncza seria */
-const POPULAR = ['pompki','podciaganie','przysiady','dipy-krzeslo','brzuszki','wykroki','burpees','plank'];
 function best(ex) {
   let top = 0, date = 0;
   db.history.forEach(h => sets(h).forEach(l => {
@@ -122,10 +121,110 @@ function best(ex) {
   }));
   return {top, date};
 }
-const recordsCard = () => `<h2>Rekordy</h2><div class="card">${POPULAR.map(exById).filter(Boolean).map(e => {
-  const r = best(e);
-  return `<div class="row rec"><span>${bodyIcon(e.cat, 30)} ${esc(e.name)}</span><b>${r.top ? `${r.top} ${unit(e)}<small>${new Date(r.date).toLocaleDateString('pl-PL')}</small>` : '—'}</b></div>`;
-}).join('')}<p class="muted">Najlepsza pojedyncza seria z Twoich treningów.</p></div>`;
+/* odznaki: medal za najlepszą pojedynczą serię; wyższy stopień zastępuje niższy */
+const TIERS = [['brązowa','#cd7f32'], ['srebrna','#c3ccd6'], ['złota','#f2c230'], ['platynowa','#8fe0d0'], ['diamentowa','#5ab8ff']];
+const BADGES = [
+  {id: 'pompki', name: 'Pompki', unit: 'pompek', steps: [10,20,30,40,50],
+   // pełne pompki (łatwiejsze warianty: ściana, kolana, podwyższenie nie liczą się)
+   ex: ['pompki','pompki-szerokie','pompki-nogi-wyzej','pompki-diamentowe','pompki-lucznicze'],
+   art: (part, line, t) => { // sportowiec w pompce, siatka 96×96
+     part(p => p.limb([66,43],[69,55],2.4,1.7,1).rect(67,55,5,2,1), t.back);                     // dalsza ręka
+     part(p => p.limb([31,51],[20,54],3.2,2,1), t.back);                                          // dalsza noga
+     part(p => p.limb([38,48],[30,50],4.4,3.4,1).limb([30,50],[20,52],3.2,2.1,1), t.skin);        // noga
+     part(p => p.oval(18,53.5,3.4,2.6,1).limb([18,53],[17,56],1.8,1.4,1), t.dark);                // but
+     part(p => p.limb([46,46],[37,49],5.2,4.2,1), t.dark);                                        // spodenki
+     part(p => p.limb([60,42],[46,47],7,4.6,1), t.cloth);                                         // koszulka
+     part(p => p.limb([63,40],[67,37],3.2,2.8,1), t.skin);                                        // kark
+     part(p => p.oval(70,34.5,5.6,5.6,1).rect(72,36,4,4,1), t.skin);                              // głowa
+     part(p => p.poly([[64,35],[64,31],[67,28],[73,28],[76,31],[72,32],[68,32],[67,36]],1), t.dark); // włosy
+     part(p => p.oval(60,42,4.8,4.6,1), t.skin);                                                  // bark
+     part(p => p.limb([60,43],[55,50],3.7,2.6,1), t.skin);                                        // ramię
+     part(p => p.limb([55,50],[59,55],2.8,1.8,1), t.skin);                                        // przedramię
+     part(p => p.rect(57,55,7,2,1), t.skin);                                                      // dłoń
+     line([65,31],[76,31],t.light); line([65,32],[75,32],t.light);                                // opaska
+     line([72,34],[73,34],t.line); line([67,35],[67,36],t.line); line([73,38],[75,38],t.line);    // oko, ucho, usta
+     line([57,45],[52,47],t.line); line([53,47],[49,47],t.line); line([46,43],[44,51],t.light);   // tułów i pas
+     line([58,44],[56,47],t.light); line([35,48],[29,49],t.light); line([19,52],[16,53],t.light); // mięśnie, but
+     for (const [x,w] of [[13,70],[18,8],[34,12],[54,14],[76,6]]) line([x, x === 13 ? 57 : 59], [x+w, x === 13 ? 57 : 59], t.line); // podłoga
+   }}
+];
+const badgeBest = b => db.history.reduce((top,h) => sets(h).reduce((m,l) => l.skipped || !b.ex.includes(l.id) ? m : Math.max(m, l.reps || 0), top), 0);
+const tierOf = b => { const v = badgeBest(b); return b.steps.filter(s => v >= s).length; }; // 0 = brak, 5 = diamentowa
+
+const tint = (c, to, k) => '#' + [1,3,5].map(i => Math.round(parseInt(c.substr(i,2),16)*(1-k) + to*k).toString(16).padStart(2,'0')).join('');
+const BIG = {0:'01110 10001 10001 10001 10001 10001 01110', 1:'00100 01100 00100 00100 00100 00100 01110', 2:'01110 10001 00001 00110 01000 10000 11111',
+  3:'11110 00001 00001 01110 00001 00001 11110', 4:'00010 00110 01010 10010 11111 00010 00010', 5:'11111 10000 11110 00001 00001 10001 01110'};
+const STAR = '0001000 0011100 1111111 0111110 0011100 0110110 0100010';
+const medalCache = {};
+function medal(b, tier, size = 72) {
+  const key = b.id + tier;
+  const p = medalCache[key] ||= medalPix(b, tier);
+  return p.svg(size, size, 'aria-hidden="true"');
+}
+function medalPix(b, tier) {
+  const c = tier ? TIERS[tier-1][1] : '#56606c', p = new Pix(96,96), R = 48;
+  const white = tint(c,255,.75), light = tint(c,255,.45), pale = tint(c,255,.2), mid = tint(c,0,.16), low = tint(c,0,.34), deep = tint(c,0,.52), dark = tint(c,0,.68);
+  const each = fn => { for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) { const dx = x+.5-R, dy = y+.5-R; fn(x, y, Math.hypot(dx,dy), Math.atan2(dy,dx), (dx+dy) / (Math.hypot(dx,dy)*1.414 || 1)); } };
+  const tone = (l, list) => list[Math.max(0, Math.min(list.length-1, Math.floor((l+1)/2*list.length)))]; // światło z lewej góry
+  each((x,y,d,a,l) => {
+    if (d <= 46.5 && d > 42) { const k = Math.cos(a*36); if (d < 44.5 || k > -.2) p.set(x,y, k > .5 ? tone(l,[white,light,c,mid,low]) : tone(l,[light,c,mid,low,deep])); } // ząbki
+    if (d <= 42) p.set(x,y, deep);
+    if (d <= 41) p.set(x,y, tone(l,[white,light,pale,c,mid,low]));                    // obręcz
+    if (d <= 39) p.set(x,y, tone(l,[light,pale,c,c,mid,mid]));
+    if (d <= 37.5) p.set(x,y, low);                                                   // rowek na perełki
+    if (d <= 33.5) p.set(x,y, tone(l,[deep,low,mid,pale,light]));                     // wewnętrzny próg
+    if (d <= 31.5) p.set(x,y, Math.floor((a+Math.PI)/(Math.PI*2)*32) % 2 && d > 9 ? pale : c); // promienie
+    if (d <= 31.5 && d > 30 && (x+y) % 2) p.set(x,y, l < 0 ? mid : pale);
+  });
+  for (let k = 0; k < 44; k++) { // perełki
+    const a = k/44*Math.PI*2, x = Math.floor(R + 35.5*Math.cos(a)), y = Math.floor(R + 35.5*Math.sin(a));
+    p.rect(x-1,y-1,3,3,c).rect(x-1,y-1,2,1,white).rect(x-1,y,1,1,light).rect(x,y+1,2,1,deep).rect(x+1,y,1,1,mid);
+  }
+  for (const side of [1,-1]) for (let k = 0; k < 4; k++) { // wawrzyn
+    const a = (18 + k*12) * Math.PI/180, x = R + side*26.5*Math.cos(a), y = R + 26.5*Math.sin(a);
+    const tx = -side*Math.sin(a), ty = Math.cos(a);
+    for (const out of [1,-1]) {
+      const ox = side*Math.cos(a)*out, oy = Math.sin(a)*out, tip = [x + tx*4 + ox*3.2, y + ty*4 + oy*3.2];
+      p.limb([x,y], [(x+tip[0])/2, (y+tip[1])/2], .5, 1.9, dark).limb([(x+tip[0])/2, (y+tip[1])/2], tip, 1.9, .3, dark);
+      p.limb([x+ox*.6, y+oy*.6], [tip[0]-tx*.8, tip[1]-ty*.8], .8, .4, out > 0 ? mid : low);
+    }
+    p.limb([x,y], [x+tx*5.5, y+ty*5.5], .8, .8, dark);
+  }
+  const stamp = (bits, x0, y0, k, color) => bits.replace(/ /g,'').split('').forEach((v,j) => { const w = bits.indexOf(' '); if (v === '1') p.rect(x0 + (j%w)*k, y0 + Math.floor(j/w)*k, k, k, color); });
+  for (let i = 0; i < tier; i++) { // gwiazdki = stopień odznaki
+    const a = (-90 + (i - (tier-1)/2) * 16.5) * Math.PI/180, x = Math.round(R + 26.5*Math.cos(a)) - 3, y = Math.round(R + 26.5*Math.sin(a)) - 3;
+    stamp(STAR, x+1, y+1, 1, dark); stamp(STAR, x, y, 1, '#ffffff'); p.rect(x+3,y+3,1,2,light);
+  }
+  // postać: każda część z własnym konturem, jaśniejsza od góry, ciemniejsza od dołu
+  const tones = {skin: low, cloth: deep, dark, back: deep, line: tint(c,0,.8), light};
+  const part = (draw, color) => {
+    const m = new Pix(96,96); draw(m);
+    for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) {
+      if (m.get(x,y)) p.set(x,y, !m.get(x,y-1) ? tint(color,255,.38) : !m.get(x,y+1) ? tint(color,0,.3) : !m.get(x,y-2) ? tint(color,255,.14) : color);
+      else if (m.get(x-1,y) || m.get(x+1,y) || m.get(x,y-1) || m.get(x,y+1)) p.set(x,y, tones.line);
+    }
+  };
+  const line = (a, z, color) => { const n = Math.max(Math.abs(z[0]-a[0]), Math.abs(z[1]-a[1])) || 1; for (let i = 0; i <= n; i++) p.set(Math.round(a[0] + (z[0]-a[0])*i/n), Math.round(a[1] + (z[1]-a[1])*i/n), color); };
+  b.art(part, line, tones);
+  // tabliczka z liczbą: zdobyty próg albo pierwszy do zdobycia
+  p.poly([[27,60],[69,60],[65.5,69],[69,79],[27,79],[30.5,69]], dark).poly([[29,61],[67,61],[64,69],[67,78],[29,78],[32,69]], light).poly([[32,62],[64,62],[64,77],[32,77]], tint(c,0,.75));
+  p.rect(33,62,30,1,low).rect(33,76,30,1,mid);
+  const t = String(b.steps[Math.max(0, tier-1)]), x0 = R - (t.length*12 - 2)/2;
+  [...t].forEach((d,i) => { stamp(BIG[d], x0 + i*12 + 1, 63, 2, mid); stamp(BIG[d], x0 + i*12, 62.5|0, 2, '#ffffff'); });
+  if (tier) for (let a = -2.8; a < -2.05; a += .015) p.set(Math.floor(R + 40*Math.cos(a)), Math.floor(R + 40*Math.sin(a)), '#ffffff'); // połysk
+  if (tier === 5) {
+    for (const [x,y] of [[48,8],[8,48],[88,48],[48,88]]) p.poly([[x,y-4],[x+4,y],[x,y+4],[x-4,y]], '#1d5f9e').poly([[x,y-3],[x+3,y],[x,y+3],[x-3,y]], '#bfe9ff').rect(x-1,y-2,2,2,'#fff');
+    for (const [x,y,r] of [[18,20,4],[79,71,3],[76,17,2]]) p.rect(x-r,y,2*r+1,1,'#fff').rect(x,y-r,1,2*r+1,'#fff');
+  }
+  return p.outline();
+}
+const badgesCard = () => `<h2>Odznaki</h2><div class="badges">${BADGES.map(b => { const t = tierOf(b);
+  return `<button data-badge="${b.id}" class="${t ? '' : 'locked'}" aria-label="Odznaka ${b.name}: ${t ? TIERS[t-1][0] : 'jeszcze niezdobyta'}">${medal(b, t)}<span>${b.name}</span></button>`; }).join('')}</div>`;
+function badgeInfo(id) {
+  const b = BADGES.find(x => x.id === id), t = tierOf(b);
+  dialog(`${b.name}: ${t ? `odznaka ${TIERS[t-1][0]}` : 'jeszcze bez odznaki'}. Twoja najlepsza seria: ${badgeBest(b)}.` +
+    (t < 5 ? ` Odznaka ${TIERS[t][0]} za ${b.steps[t]} ${b.unit} w serii.` : ' To najwyższy stopień!'), 'OK', '', medal(b, t, 192));
+}
 
 function lvlBadge(n) { // pikselowy medal z numerem poziomu
   const p = new Pix(16,16);
@@ -160,9 +259,9 @@ function profile() {
     <div class="card"><p>Płeć</p><div class="btns">${[['f','Kobieta'],['m','Mężczyzna']].map(([k,l]) => `<button data-sex="${k}" class="${db.sex === k ? 'ok' : ''}" aria-pressed="${db.sex === k}">${l}</button>`).join('')}</div></div>
     <div class="card">${field('height', 'Wzrost (cm)', db.height, 'np. 175')}${field('kg', 'Waga (kg)', db.weight, '70')}<div id="bmi">${bmiCard()}</div></div>
     <div class="card">${field('age', 'Wiek (lata)', db.age, 'do kalorii')}<p class="muted">Kalorie uwzględnią płeć, gdy podasz też wzrost, wagę i wiek. Bez tego liczę je tylko z wagi.</p></div>
-    ${recordsCard()}
+    ${badgesCard()}
     <h2>Wybierz awatar</h2><div class="avatars">${Object.keys(ANIMALS).map(avatarButton).join('')}</div>
-    <p class="muted center">Wersja aplikacji: 18</p>`;
+    <p class="muted center">Wersja aplikacji: 19</p>`;
   const redo = () => { const y = window.scrollY; save(); profile(); window.scrollTo(0,y); };
   const bind = (id, key, min, max) => $('#'+id).onchange = e => {
     db[key] = e.target.value ? num(e.target.value, min, max) : 0;
@@ -171,6 +270,7 @@ function profile() {
   };
   bind('height', 'height', 100, 250); bind('kg', 'weight', 30, 250); bind('age', 'age', 10, 100);
   main.querySelectorAll('[data-sex]').forEach(b => b.onclick = () => { db.sex = b.dataset.sex; drawAvatar(); redo(); });
+  main.querySelectorAll('[data-badge]').forEach(b => b.onclick = () => badgeInfo(b.dataset.badge));
   main.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { db.avatar = b.dataset.av; drawAvatar(); redo(); });
 }
 

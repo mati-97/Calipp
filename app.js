@@ -396,7 +396,7 @@ function finish(full) {
   const done = W.log.filter(l => !l.skipped).length;
   const base = {date: Date.now(), plan: W.plan, secs: Math.round((now() - W.t0)/1000), done, total: W.steps.length, full};
   base.kcal = kcalOf({...base, log: W.log});
-  const before = level();
+  const before = level(), tiers = BADGES.map(tierOf);
   const rec = pack(base, W.log);
   localStorage.removeItem(RUN);
   if (done) { db.history.push(rec); save(); }
@@ -409,12 +409,14 @@ function finish(full) {
   SND.finish(); buzz([300,100,300]);
   view.innerHTML = `<section><div class="check">${sprite('check','#fff',80)}</div><h1>Trening ukończony!</h1>
     ${stats(rec.secs, rec.kcal, rec.xp)}<p>Wykonane serie: ${done} z ${rec.total}</p>
-    ${levelUp(before)}</section>
+    ${levelUp(before)}${newBadges(tiers)}</section>
     <footer><button class="big ok" id="close">Zamknij</button></footer>`;
   W = {finished: true};
   $('#close').onclick = close;
 }
 
+const newBadges = old => BADGES.map((b,i) => { const t = tierOf(b);
+  return t > old[i] ? `<div class="up">${medal(b, t, 192)}<p>Nowa odznaka: ${b.name} (${TIERS[t-1][0]})</p></div>` : ''; }).join('');
 function levelUp(before) {
   const n = level();
   if (n <= before) return '';

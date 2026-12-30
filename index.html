@@ -80,7 +80,6 @@ body{overscroll-behavior-y:contain}
 .time svg{height:80px;width:auto}
 .stepper{display:flex;justify-content:center;align-items:center;gap:20px}
 .stepper button{width:80px;height:80px;font-size:2.5rem}.stepper b{font-size:4rem;min-width:110px}
-.rec b{text-align:right;white-space:nowrap}.rec small{display:block;font-weight:400;color:#9aa5b1;font-size:.8rem}
 #workout header .body{height:52px;width:auto}
 #glass{width:120px;height:160px}
 #workout header .body{height:64px}
@@ -105,6 +104,11 @@ body{overscroll-behavior-y:contain}
 .avatars .locked{position:relative;cursor:default}
 .locked .av{filter:grayscale(1) brightness(.35) blur(3px)}
 .locked b{position:absolute;left:0;right:0;top:38px;font-size:1.4rem;color:#fff;text-shadow:2px 2px #000}
+.badges{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.badges button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0 6px;font-size:.85rem}
+.badges svg{max-width:96%;height:auto}
+.modal svg{max-width:100%;height:auto}
+.badges .locked span{color:#9aa5b1}
 </style>
 </head>
 <body>
@@ -119,12 +123,12 @@ body{overscroll-behavior-y:contain}
   <button data-tab="history">Historia</button>
 </div></div>
 <div id="workout" hidden></div>
-<script src="data.js?v=18"></script>
-<script src="gfx.js?v=18"></script>
-<script src="anim.js?v=18"></script>
-<script src="avatars.js?v=18"></script>
-<script src="xp.js?v=18"></script>
-<script src="ui.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="data.js?v=19"></script>
+<script src="gfx.js?v=19"></script>
+<script src="anim.js?v=19"></script>
+<script src="avatars.js?v=19"></script>
+<script src="xp.js?v=19"></script>
+<script src="ui.js?v=19"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>
