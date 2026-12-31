@@ -1,6 +1,6 @@
 // Najpierw sieć (aby dostać aktualizacje), bez internetu kopia z pamięci.
-const C = 'calipp-19';
-const FILES = ['./','index.html','data.js?v=19','app.js?v=19','gfx.js?v=19','avatars.js?v=19','anim.js?v=19','ui.js?v=19','xp.js?v=19','manifest.json','app-icon-192.png','app-icon-512.png','app-icon-maskable.png','logo-figure.png'];
+const C = 'calipp-21';
+const FILES = ['./','index.html','data.js?v=21','app.js?v=21','gfx.js?v=21','avatars.js?v=21','anim.js?v=21','ui.js?v=21','xp.js?v=21','manifest.json','app-icon-192.png','app-icon-512.png','app-icon-maskable.png','logo-figure.png'];
 const FONT = 'https://fonts.googleapis.com/css2?family=VT323&display=swap';
 // czcionka musi być dostępna także offline
 async function cacheFont(c) {

@@ -6,7 +6,8 @@ const MET = {};
  [3.5,'superman anioly most lydki krzeselko'], [3.8,'pompki pompki-szerokie pompki-diamentowe dipy-krzeslo pompki-pike wykroki australijskie wioslowanie-stol'],
  [4.8,'wysokie-kolana'], [6.5,'pompki-nogi-wyzej pompki-lucznicze bulgarski pistolet stanie-sciana'],
  [2.3,'roz-klatka roz-uda roz-tyl roz-biodra roz-plecy'], [3,'marsz krazenia-bioder wymachy-nog sklony-dynamiczne'],
- [7.5,'pajacyki podciaganie podciaganie-podchwyt'], [11,'burpees gorski przysiad-wyskok']]
+ [7.5,'pajacyki podciaganie podciaganie-podchwyt'], [11,'burpees gorski przysiad-wyskok'],
+ [7.5,'pompki-eksplozywne dipy-porecze pompki-stanie lyzwiarz'], [3.8,'dipy-podloga barki-dotyk lopatki przysiad-sumo wykroki-tyl step-up nordic rowerek russian kolana-zwis scyzoryki l-sit'], [2.8,'zwis ytw most-jednonoz martwy-robak'], [5,'h-wyciskanie h-wioslowanie h-barki h-goblet h-wykroki s-hipthrust s-wioslowanie s-barki'], [3.5,'h-rozpietki h-opad h-wznosy h-uginanie h-triceps s-uginanie'], [6,'s-przysiad s-rumunski s-martwy s-wyciskanie'], [3.8,'negatywy nogi-zwis']]
  .forEach(([m,ids]) => ids.split(' ').forEach(id => MET[id] = m));
 const REST_MET = 1.3;
 const metOf = ex => Number(ex && (ex.met || MET[ex.id])) || 3.5;
@@ -109,7 +110,7 @@ function calendar() {
   });
 }
 
-const logText = l => l.skipped ? 'pominięte' : l.unit === 's' ? `${l.secs} s` : `${l.reps ?? l.target} powt. (${clock(l.secs)})`;
+const logText = l => l.skipped ? 'pominięte' : l.unit === 's' ? `${l.secs} s` : `${l.reps ?? l.target} powt.${l.kg === undefined ? '' : ` × ${kgText(l.kg)} kg`} (${clock(l.secs)})`;
 
 /* rekordy: najlepsza pojedyncza seria */
 function best(ex) {
@@ -126,7 +127,7 @@ const TIERS = [['brązowa','#cd7f32'], ['srebrna','#c3ccd6'], ['złota','#f2c230
 const BADGES = [
   {id: 'pompki', name: 'Pompki', unit: 'pompek', steps: [10,20,30,40,50],
    // pełne pompki (łatwiejsze warianty: ściana, kolana, podwyższenie nie liczą się)
-   ex: ['pompki','pompki-szerokie','pompki-nogi-wyzej','pompki-diamentowe','pompki-lucznicze'],
+   ex: ['pompki','pompki-szerokie','pompki-nogi-wyzej','pompki-diamentowe','pompki-lucznicze','pompki-eksplozywne'],
    art: (part, line, t) => { // sportowiec w pompce, siatka 96×96
      part(p => p.limb([66,43],[69,55],2.4,1.7,1).rect(67,55,5,2,1), t.back);                     // dalsza ręka
      part(p => p.limb([31,51],[20,54],3.2,2,1), t.back);                                          // dalsza noga
@@ -259,9 +260,10 @@ function profile() {
     <div class="card"><p>Płeć</p><div class="btns">${[['f','Kobieta'],['m','Mężczyzna']].map(([k,l]) => `<button data-sex="${k}" class="${db.sex === k ? 'ok' : ''}" aria-pressed="${db.sex === k}">${l}</button>`).join('')}</div></div>
     <div class="card">${field('height', 'Wzrost (cm)', db.height, 'np. 175')}${field('kg', 'Waga (kg)', db.weight, '70')}<div id="bmi">${bmiCard()}</div></div>
     <div class="card">${field('age', 'Wiek (lata)', db.age, 'do kalorii')}<p class="muted">Kalorie uwzględnią płeć, gdy podasz też wzrost, wagę i wiek. Bez tego liczę je tylko z wagi.</p></div>
+    <div class="card"><p>Sprzęt w domu</p>${Object.entries(EQUIP).map(([k,l]) => `<label class="row">${l}<input type="checkbox" data-eq="${k}" ${db.equip[k] ? 'checked' : ''}></label>`).join('')}</div>
     ${badgesCard()}
     <h2>Wybierz awatar</h2><div class="avatars">${Object.keys(ANIMALS).map(avatarButton).join('')}</div>
-    <p class="muted center">Wersja aplikacji: 19</p>`;
+    <p class="muted center">Wersja aplikacji: 21</p>`;
   const redo = () => { const y = window.scrollY; save(); profile(); window.scrollTo(0,y); };
   const bind = (id, key, min, max) => $('#'+id).onchange = e => {
     db[key] = e.target.value ? num(e.target.value, min, max) : 0;
@@ -270,6 +272,7 @@ function profile() {
   };
   bind('height', 'height', 100, 250); bind('kg', 'weight', 30, 250); bind('age', 'age', 10, 100);
   main.querySelectorAll('[data-sex]').forEach(b => b.onclick = () => { db.sex = b.dataset.sex; drawAvatar(); redo(); });
+  main.querySelectorAll('[data-eq]').forEach(c => c.onchange = () => { db.equip[c.dataset.eq] = c.checked; save(); });
   main.querySelectorAll('[data-badge]').forEach(b => b.onclick = () => badgeInfo(b.dataset.badge));
   main.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { db.avatar = b.dataset.av; drawAvatar(); redo(); });
 }

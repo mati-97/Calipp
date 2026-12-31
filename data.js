@@ -45,8 +45,56 @@ const EX = [
 ['roz-uda','Rozciąganie przodu uda','Rozciąganie','t','Pięta do pośladka. Zmień nogę w połowie.'],
 ['roz-tyl','Skłon w siadzie','Rozciąganie','t','Siad prosty, sięgaj do stóp bez szarpania.'],
 ['roz-biodra','Wykrok rozciągający biodra','Rozciąganie','t','Biodra w przód. Zmień nogę w połowie.'],
-['roz-plecy','Pozycja dziecka','Rozciąganie','t','Biodra na pięty, ręce daleko przed siebie.']
+['roz-plecy','Pozycja dziecka','Rozciąganie','t','Biodra na pięty, ręce daleko przed siebie.'],
+['pompki-eksplozywne','Pompki z wyskokiem dłoni','Klatka','r','Wypchnij się mocno, aż dłonie oderwą się od podłogi. Ląduj miękko.'],
+['dipy-porecze','Dipy na poręczach','Klatka','r','Wymaga stabilnych poręczy. Tułów lekko w przód.'],
+['dipy-podloga','Odwrotne pompki z podłogi','Ramiona','r','Siad, dłonie za biodrami, unieś biodra i uginaj łokcie.'],
+['barki-dotyk','Dotykanie barków w podporze','Barki','r','W podporze dotykaj na zmianę barków. Biodra nieruchomo.'],
+['pompki-stanie','Pompki w staniu na rękach','Barki','r','Przy ścianie. Tylko gdy pewnie stoisz na rękach; podłóż poduszkę.'],
+['zwis','Zwis na drążku','Plecy','t','Wymaga drążka. Barki aktywne, brzuch napięty.'],
+['lopatki','Podciąganie łopatkowe','Plecy','r','W zwisie ściągnij łopatki w dół bez zginania łokci.'],
+['ytw','Unoszenie ramion Y-T-W','Plecy','r','Leżąc na brzuchu unoś ręce w kształt Y, T i W. To jedno powtórzenie.'],
+['przysiad-sumo','Przysiady sumo','Nogi','r','Stopy szeroko, palce na zewnątrz.'],
+['wykroki-tyl','Wykroki w tył','Nogi','r','Krok w tył na zmianę; liczba to powtórzenia łącznie.'],
+['step-up','Wejścia na podwyższenie','Nogi','r','Stabilny stopień lub ława. Liczba na każdą nogę.'],
+['most-jednonoz','Most biodrowy na jednej nodze','Nogi','r','Druga noga w górze. Liczba na każdą nogę.'],
+['nordic','Opuszczanie nordyckie','Nogi','r','Klęk, stopy mocno zablokowane. Opuszczaj tułów jak najwolniej.'],
+['rowerek','Brzuszki rowerkowe','Brzuch','r','Łokieć do przeciwnego kolana. Liczba to powtórzenia łącznie.'],
+['russian','Skręty rosyjskie','Brzuch','r','Siad z odchylonym tułowiem, skręty na boki. Liczba łącznie.'],
+['martwy-robak','Martwy robak','Brzuch','r','Leżąc na plecach prostuj przeciwną rękę i nogę. Lędźwie przy podłodze.'],
+['kolana-zwis','Unoszenie kolan w zwisie','Brzuch','r','Wymaga drążka. Bez bujania.'],
+['scyzoryki','Scyzoryki (V-ups)','Brzuch','r','Jednocześnie unieś tułów i proste nogi.'],
+['l-sit','L-sit (podpór w siadzie)','Brzuch','t','Na podłodze lub dwóch stabilnych krzesłach. Nogi proste przed sobą.'],
+['lyzwiarz','Skoki łyżwiarza','Cardio','r','Skoki z nogi na nogę w bok. Liczba to skoki łącznie.'],
+['h-wyciskanie','Wyciskanie hantli na ławce','Klatka','r','Hantle nad klatkę, opuszczaj powoli do jej wysokości.'],
+['h-rozpietki','Rozpiętki z hantlami','Klatka','r','Na ławce, łokcie lekko ugięte, szeroki łuk ramion.'],
+['h-wioslowanie','Wiosłowanie hantlem','Plecy','r','Proste plecy, przyciągaj hantel do biodra. Liczba na każdą rękę.'],
+['h-opad','Wznosy hantli w opadzie','Plecy','r','Tułów pochylony, unoś ręce na boki i ściągaj łopatki.'],
+['h-barki','Wyciskanie hantli nad głowę','Barki','r','Brzuch napięty, nie wyginaj lędźwi.'],
+['h-wznosy','Wznosy hantli bokiem','Barki','r','Do wysokości barków, bez bujania.'],
+['h-uginanie','Uginanie ramion z hantlami','Ramiona','r','Łokcie przy tułowiu.'],
+['h-triceps','Prostowanie ramion z hantlem za głową','Ramiona','r','Łokcie blisko głowy, ruch tylko w łokciach.'],
+['h-goblet','Przysiad z hantlem przed klatką','Nogi','r','Trzymaj hantel oburącz, łokcie w dół.'],
+['h-wykroki','Wykroki z hantlami','Nogi','r','Na zmianę; liczba to powtórzenia łącznie.'],
+['s-przysiad','Przysiad ze sztangą','Nogi','r','Sztanga na barkach, proste plecy. Ze stojakami i asekuracją.'],
+['s-rumunski','Martwy ciąg rumuński','Nogi','r','Biodra w tył, sztanga blisko nóg, plecy proste.'],
+['s-hipthrust','Unoszenie bioder ze sztangą (hip thrust)','Nogi','r','Łopatki na ławce, sztanga na biodrach.'],
+['s-martwy','Martwy ciąg','Plecy','r','Proste plecy, ruch z bioder i nóg. Zacznij od małego ciężaru.'],
+['s-wioslowanie','Wiosłowanie sztangą','Plecy','r','Tułów pochylony, przyciągaj sztangę do brzucha.'],
+['s-wyciskanie','Wyciskanie sztangi leżąc','Klatka','r','Na ławce ze stojakami. Ćwicz z asekuracją.'],
+['s-barki','Wyciskanie sztangi nad głowę','Barki','r','Stojąc, brzuch i pośladki napięte.'],
+['s-uginanie','Uginanie ramion ze sztangą','Ramiona','r','Łokcie przy tułowiu, bez bujania.'],
+['negatywy','Podciąganie negatywne','Plecy','r','Wskocz nad drążek i opuszczaj się jak najwolniej.'],
+['nogi-zwis','Unoszenie prostych nóg w zwisie','Brzuch','r','Bez bujania, nogi do poziomu.']
 ];
+// sprzęt w domu i ćwiczenia, które go wymagają
+const EQUIP = {hantle: 'Hantle', drazek: 'Drążek', sztanga: 'Sztanga', lawka: 'Ławka', porecze: 'Poręcze'};
+const NEEDS = {podciaganie: 'drazek', 'podciaganie-podchwyt': 'drazek', australijskie: 'drazek', zwis: 'drazek',
+  lopatki: 'drazek', 'kolana-zwis': 'drazek', 'dipy-porecze': 'porecze',
+  'h-wyciskanie': 'hantle lawka', 'h-rozpietki': 'hantle lawka', 'h-wioslowanie': 'hantle', 'h-opad': 'hantle', 'h-barki': 'hantle', 'h-wznosy': 'hantle', 'h-uginanie': 'hantle', 'h-triceps': 'hantle', 'h-goblet': 'hantle', 'h-wykroki': 'hantle', 's-przysiad': 'sztanga', 's-rumunski': 'sztanga', 's-hipthrust': 'sztanga lawka', 's-martwy': 'sztanga', 's-wioslowanie': 'sztanga', 's-wyciskanie': 'sztanga lawka', 's-barki': 'sztanga', 's-uginanie': 'sztanga', 'negatywy': 'drazek', 'nogi-zwis': 'drazek'};
+// ćwiczenia bez własnej animacji (na razie)
+const ADDED = ['pompki-eksplozywne','dipy-porecze','dipy-podloga','barki-dotyk','pompki-stanie','zwis','lopatki','ytw','przysiad-sumo','wykroki-tyl','step-up','most-jednonoz','nordic','rowerek','russian','martwy-robak','kolana-zwis','scyzoryki','l-sit','lyzwiarz',
+  'h-wyciskanie','h-rozpietki','h-wioslowanie','h-opad','h-barki','h-wznosy','h-uginanie','h-triceps','h-goblet','h-wykroki','s-przysiad','s-rumunski','s-hipthrust','s-martwy','s-wioslowanie','s-wyciskanie','s-barki','s-uginanie','negatywy','nogi-zwis'];
 
 // [nazwa, poziom, serie, przerwa w sekundach, [[id ćwiczenia, powtórzenia lub sekundy]]]
 const PL = [

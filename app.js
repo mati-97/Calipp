@@ -19,9 +19,13 @@ try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 if (!db) db = DEFAULTS();
 // dane z wcześniejszych wersji: dołóż nowe ćwiczenia i ustawienia
 function upgrade() {
-  DEFAULTS().exercises.forEach(e => { if ((e.cat === 'Rozgrzewka' || e.cat === 'Rozciąganie') && !db.exercises.some(x => x.id === e.id)) db.exercises.push(e); });
+  // nowe ćwiczenia dokładamy raz, żeby usunięte przez użytkownika nie wracały
+  const add = DEFAULTS().exercises.filter(e => (e.cat === 'Rozgrzewka' || e.cat === 'Rozciąganie' || (!db.added20 && ADDED.includes(e.id))) && !db.exercises.some(x => x.id === e.id));
+  db.exercises.push(...add);
+  db.added20 = true;
   db.warmup ??= true; db.stretch ??= true;
-  return migrate();
+  db.equip ??= {};
+  return migrate() || add.length > 0;
 }
 const migrated = upgrade();
 const save = () => {
@@ -32,6 +36,15 @@ if (migrated) save();
 const exById = id => db.exercises.find(e => e.id === id);
 const planById = id => db.plans.find(p => p.id === id);
 const unit = ex => ex.type === 't' ? 's' : 'powt.';
+const needOf = ex => ex.eq ?? NEEDS[ex.id] ?? '';
+const canDo = ex => needOf(ex).split(' ').filter(Boolean).every(k => db.equip[k]);
+const planItems = p => p.items.filter(i => canDo(exById(i.ex)));
+// gotowy plan chowamy, gdy odpada co najmniej połowa albo jest „na drążek”; własny dopiero, gdy nic nie zostaje
+function planOk(p) {
+  const n = planItems(p).length;
+  if (!/^plan-\d+$/.test(p.id)) return n > 0;
+  return n * 2 > p.items.length && !(/drążek/i.test(p.name) && !db.equip.drazek);
+}
 
 /* ---------- dźwięki ---------- */
 let ac;
@@ -82,8 +95,8 @@ drawer.onclick = e => {
 };
 
 function planSummary(p) {
-  const sets = p.items.reduce((a,i) => a + i.sets, 0);
-  return `${p.level} · ${p.items.length} ćw. · ${sets} serii`;
+  const items = planItems(p), sets = items.reduce((a,i) => a + i.sets, 0), off = p.items.length - items.length;
+  return `${p.level} · ${items.length} ćw. · ${sets} serii${off ? ` · ${off} ukryte (brak sprzętu)` : ''}`;
 }
 
 function today() {
@@ -91,23 +104,25 @@ function today() {
   const done = db.history.filter(h => new Date(h.date).toDateString() === new Date().toDateString());
   main.innerHTML = weekStrip() + `<h1>${DAYS[d]}</h1>` +
     (done.length ? todayCard(done) : '') +
-    (p ? `<div class="card"><h2>${esc(p.name)}</h2><p class="muted">${planSummary(p)}</p>
-      <ul>${p.items.map(i => { const e = exById(i.ex); return `<li>${esc(e.name)}: ${i.sets} × ${i.target} ${unit(e)}</li>`; }).join('')}</ul>
+    (p && !planOk(p) ? `<div class="card"><h2>${esc(p.name)}</h2><p>Ten plan wymaga sprzętu, którego nie masz zaznaczonego w profilu.</p></div>`
+    : p ? `<div class="card"><h2>${esc(p.name)}</h2><p class="muted">${planSummary(p)}</p>
+      <details class="list"><summary>Pokaż ćwiczenia</summary><ul>${planItems(p).map(i => { const e = exById(i.ex); return `<li>${esc(e.name)}: ${i.sets} × ${i.target} ${unit(e)}</li>`; }).join('')}</ul></details>
       <button class="big ok" id="go">${done.length ? 'Trenuj jeszcze raz' : 'Start treningu'}</button></div>`
     : `<div class="card"><p>Na dziś nie masz przypisanego planu. Przypisz go poniżej albo uruchom dowolny z zakładki „Plany”.</p></div>`) +
     extras() + `<h2>Mój tydzień</h2><div class="card">${[1,2,3,4,5,6,0].map(n => `<label class="row">${DAYS[n]}
-      <select data-day="${n}">${opts([['','odpoczynek'], ...db.plans.map(p => [p.id,p.name])], db.week[n] || '')}</select></label>`).join('')}</div>`;
+      <select data-day="${n}">${opts([['','odpoczynek'], ...db.plans.filter(p => planOk(p) || p.id === db.week[n]).map(p => [p.id,p.name])], db.week[n] || '')}</select></label>`).join('')}</div>`;
   bindExtras();
   main.querySelectorAll('[data-week]').forEach(b => b.onclick = () => { picked = b.dataset.week; month = new Date(picked); tab = 'calendar'; render(); });
-  if (p) $('#go').onclick = () => start(p);
+  if (p && planOk(p)) $('#go').onclick = () => start(p);
   main.querySelectorAll('[data-day]').forEach(s => s.onchange = () => { db.week[s.dataset.day] = s.value; save(); render(); });
 }
 
 function plans() {
   main.innerHTML = `<h1>Plany</h1><button class="big" id="add">+ Nowy plan</button>` + extras() +
-    LEVELS.map(l => { const list = db.plans.filter(p => p.level === l); return list.length ? `<h2>${l}</h2>` + list.map(p => `
+    LEVELS.map(l => { const list = db.plans.filter(p => p.level === l && planOk(p)); return list.length ? `<h2>${l}</h2>` + list.map(p => `
       <div class="card"><h3>${esc(p.name)}</h3><p class="muted">${planSummary(p)}</p>
-      <div class="btns"><button class="ok" data-go="${p.id}">Start</button><button data-edit="${p.id}">Edytuj</button></div></div>`).join('') : ''; }).join('');
+      <div class="btns"><button class="ok" data-go="${p.id}">Start</button><button data-edit="${p.id}">Edytuj</button></div></div>`).join('') : ''; }).join('') +
+    (db.plans.some(p => !planOk(p)) ? `<p class="muted">Ukryte (brak sprzętu): ${db.plans.filter(p => !planOk(p)).map(p => esc(p.name)).join(', ')}</p>` : '');
   bindExtras();
   $('#add').onclick = () => editPlan();
   main.querySelectorAll('[data-go]').forEach(b => b.onclick = () => start(planById(b.dataset.go)));
@@ -121,7 +136,7 @@ function editPlan(orig) {
       <label>Nazwa<input id="name" value="${esc(p.name)}" maxlength="60"></label>
       <label>Poziom<select id="level">${opts(LEVELS.map(l=>[l,l]), p.level)}</select></label>
       ${p.items.map((it,i) => `<div class="card">
-        <select data-i="${i}" data-k="ex">${opts(db.exercises.map(e => [e.id, `${e.cat}: ${e.name}`]), it.ex)}</select>
+        <select data-i="${i}" data-k="ex">${opts(db.exercises.filter(e => canDo(e) || e.id === it.ex).map(e => [e.id, `${e.cat}: ${e.name}${canDo(e) ? '' : ' (brak sprzętu)'}`]), it.ex)}</select>
         <div class="three">
           <label>Serie<input type="number" inputmode="numeric" data-i="${i}" data-k="sets" value="${it.sets}"></label>
           <label>${exById(it.ex).type === 't' ? 'Sekundy' : 'Powtórzenia'}<input type="number" inputmode="numeric" data-i="${i}" data-k="target" value="${it.target}"></label>
@@ -163,12 +178,13 @@ const opened = new Set(); // rozwinięte pozycje katalogu
 function exercises() {
   const fold = key => `data-key="${key}" ${opened.has(key) ? 'open' : ''}`;
   main.innerHTML = `<h1>Ćwiczenia</h1><button class="big" id="add">+ Nowe ćwiczenie</button>` +
-    CATS.map(c => { const list = db.exercises.filter(e => e.cat === c); return list.length ? `
+    CATS.map(c => { const list = db.exercises.filter(e => e.cat === c && canDo(e)); return list.length ? `
       <details class="card cat" ${fold(c)}><summary>${bodyIcon(c)} ${c} (${list.length})</summary>
       ${list.map(e => `<details class="ex" ${fold(e.id)}><summary>${esc(e.name)}</summary>
         ${animTag(e)}
         <p class="muted">${esc(e.desc) || 'Brak opisu.'}</p><p class="muted">Liczone w ${e.type === 't' ? 'sekundach' : 'powtórzeniach'}</p>
         <p class="muted">${String(ptsOf(e)).replace('.', ',')} pkt za ${e.type === 't' ? 'sekundę' : 'powtórzenie'}</p>
+        ${weighted(e) && maxKg(e.id) ? `<p class="muted">Największy ciężar: ${kgText(maxKg(e.id))} kg</p>` : ''}
         <p>${sprite('flame','#ff8a2a',18)} ok. ${perMin(e)} kcal na minutę (dla Ciebie)</p>
         <button data-id="${e.id}">Edytuj</button></details>`).join('')}</details>` : ''; }).join('');
   main.querySelectorAll('[data-key]').forEach(d => d.ontoggle = () => d.open ? opened.add(d.dataset.key) : opened.delete(d.dataset.key));
@@ -184,13 +200,14 @@ function editExercise(orig) {
     <label>Liczone w<select id="type">${opts([['r','powtórzeniach'],['t','sekundach']], e.type)}</select></label>
     <label>Intensywność (do kalorii)<select id="met">${opts([...new Set([2.3,2.8,3,3.5,3.8,4.8,6.5,7.5,11, metOf(e)])].sort((a,b) => a-b).map(m => [String(m), m + ' MET']), String(metOf(e)))}</select></label>
     <label>Trudność (punkty)<select id="diff">${opts([['','domyślna'], ['1','1 – bardzo łatwe'], ['2','2 – łatwe'], ['3','3 – średnie'], ['4','4 – trudne'], ['5','5 – bardzo trudne']], String(e.diff || ''))}</select></label>
-    <label>Animacja<select id="anim">${opts(db.exercises.filter(x => Object.hasOwn(A, x.id)).map(x => [x.id, x.name]), animOf(e))}</select></label>
+    <div class="card"><p>Potrzebny sprzęt</p>${Object.entries(EQUIP).map(([k,l]) => `<label class="row">${l}<input type="checkbox" data-need="${k}" ${needOf(e).split(' ').includes(k) ? 'checked' : ''}></label>`).join('')}</div>
+    <label>Animacja<select id="anim">${opts([...(animOf(e) ? [] : [['', 'brak (na razie)']]), ...db.exercises.filter(x => Object.hasOwn(A, x.id)).map(x => [x.id, x.name])], animOf(e))}</select></label>
     <label>Opis<textarea id="desc" rows="3" maxlength="300">${esc(e.desc)}</textarea></label>
     <button class="big ok" id="save">Zapisz</button>
     <div class="btns"><button id="cancel">Anuluj</button>${orig ? '<button class="bad" id="remove">Usuń</button>' : ''}</div>`;
   window.scrollTo(0,0);
   $('#save').onclick = () => {
-    const data = {name: $('#name').value.trim(), cat: $('#cat').value, type: $('#type').value, desc: $('#desc').value.trim(), met: Number($('#met').value), anim: $('#anim').value, diff: Number($('#diff').value)};
+    const data = {name: $('#name').value.trim(), cat: $('#cat').value, type: $('#type').value, desc: $('#desc').value.trim(), met: Number($('#met').value), anim: $('#anim').value, diff: Number($('#diff').value), eq: [...main.querySelectorAll('[data-need]:checked')].map(c => c.dataset.need).join(' ')};
     if (!data.name) return say('Podaj nazwę.');
     if (orig) Object.assign(orig, data); else db.exercises.push({id: uid(), ...data});
     save(); render();
@@ -234,7 +251,7 @@ function historyScreen() {
     try {
       const d = JSON.parse(await e.target.files[0].text());
       const oldLog = h => h.log.every(l => typeof l.name === 'string' && [l.set,l.target,l.secs].every(Number.isFinite) && ['s','powt.'].includes(l.unit) && (l.reps === undefined || Number.isFinite(l.reps)));
-      const newLog = h => typeof h.g === 'string' && Number.isFinite(h.xp) && h.log.every(([id, ...v]) => safe({id}) && v.every(Number.isFinite));
+      const newLog = h => typeof h.g === 'string' && Number.isFinite(h.xp) && Object.values(h.w || {}).every(a => Array.isArray(a) && a.every(Number.isFinite)) && h.log.every(([id, ...v]) => safe({id}) && v.every(Number.isFinite));
       // Identyfikatory trafiają do HTML, więc dopuszczamy tylko bezpieczne znaki.
       const safe = x => /^[\w-]+$/.test(x.id);
       const ok = [1,2].includes(d.v) && d.exercises.every(safe) && d.plans.every(p => safe(p) && LEVELS.includes(p.level) &&
@@ -276,7 +293,9 @@ function start(plan) {
   const steps = [];
   const extra = (ids, on, phase) => on ? ids.filter(id => exById(id) && !plan.items.some(i => i.ex === id))
     .map(id => ({ex: id, target: 30, sets: 1, rest: 5, phase})) : [];
-  [...extra(WARMUP, db.warmup, 'Rozgrzewka'), ...plan.items, ...extra(STRETCH, db.stretch, 'Rozciąganie')].forEach((it, idx) => {
+  const items = planItems(plan);
+  if (!items.length) return say('Do tego planu brakuje Ci sprzętu.');
+  [...extra(WARMUP, db.warmup, 'Rozgrzewka'), ...items, ...extra(STRETCH, db.stretch, 'Rozciąganie')].forEach((it, idx) => {
     for (let s = 1; s <= it.sets; s++) steps.push({...it, idx, set: s, ex: exById(it.ex)});
   });
   W = {plan: plan.name, steps, i: 0, t0: now(), log: []};
@@ -301,9 +320,12 @@ function showStep() {
   const s = W.steps[W.i];
   const timed = s.ex.type === 't';
   let began = now() + 3000, last = null; // 3 sekundy na przeczytanie
+  const heavy = weighted(s.ex), top = heavy ? maxKg(s.ex.id) : 0;
+  let kg = heavy ? lastKg(s.ex, W.log) : undefined;
   frame(`<section><p class="muted">${s.phase || `${esc(s.ex.cat)} · seria ${s.set} z ${s.sets}`}</p>
     <h1>${esc(s.ex.name)}</h1>${animTag(s.ex)}<p class="muted">${esc(s.ex.desc)}</p>
     ${timed ? `<p class="target">${s.target} s</p>` : `<div class="stepper"><button id="minus" aria-label="Mniej">−</button><div><b id="reps">${s.target}</b><small>powt.${best(s.ex).top ? ` · rekord ${best(s.ex).top}` : ''}</small></div><button id="plus" aria-label="Więcej">+</button></div>`}
+    ${heavy ? `<div class="stepper"><button id="kminus" aria-label="Lżej">−</button><div><input id="kg" type="number" inputmode="decimal" step="any" value="${kg}" aria-label="Ciężar w kg"><small>${isBar(s.ex) ? 'kg (cała sztanga)' : ONE_HAND.includes(s.ex.id) ? 'kg' : 'kg na hantel'}${top ? ` · rekord ${kgText(top)}` : ''}</small></div><button id="kplus" aria-label="Ciężej">+</button></div>` : ''}
     <div class="time" id="t"></div></section>
     <footer><button class="big ok" id="done">✓ Gotowe</button>
     <button class="big" id="skip">Pomiń ćwiczenie</button></footer>`);
@@ -311,7 +333,11 @@ function showStep() {
   let reps = s.target; // można poprawić w trakcie serii
   if (!timed) for (const [id, d] of [['#minus', -1], ['#plus', 1]])
     $(id).onclick = () => { reps = Math.max(0, Math.min(999, reps + d)); $('#reps').textContent = reps; };
-  drawAnim(view.querySelector('canvas[data-anim]'), Date.now());
+  if (heavy) for (const [id, d] of [['#kminus', -1], ['#kplus', 1]])
+    $(id).onclick = () => { kg = Math.max(0, Math.min(500, kg + d * (isBar(s.ex) ? 2.5 : 1))); $('#kg').value = kg; };
+  if (heavy) $('#kg').oninput = e => kg = Math.max(0, Math.min(500, Number(e.target.value) || 0));
+  const cv = view.querySelector('canvas[data-anim]');
+  if (cv) drawAnim(cv, Date.now());
   SND.next();
 
   const complete = () => {
@@ -321,7 +347,7 @@ function showStep() {
     record(secs, timed ? undefined : reps);
   };
   const record = (secs, reps) => {
-    W.log.push({id: s.ex.id, name: s.ex.name, set: s.set, target: s.target, reps, unit: unit(s.ex), secs, skipped: false, g: groupOf(s.ex), met: metOf(s.ex)});
+    W.log.push({id: s.ex.id, name: s.ex.name, set: s.set, target: s.target, reps, unit: unit(s.ex), secs, skipped: false, g: groupOf(s.ex), met: metOf(s.ex), ...(heavy && {kg})});
     W.i++;
     if (W.i >= W.steps.length) return finish(true);
     keep();
