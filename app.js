@@ -113,7 +113,7 @@ function today() {
     extras() + `<h2>Mój tydzień</h2><div class="card">${[1,2,3,4,5,6,0].map(n => `<label class="row">${DAYS[n]}
       <select data-day="${n}">${opts([['','odpoczynek'], ...db.plans.filter(p => planOk(p) || p.id === db.week[n]).map(p => [p.id,p.name])], db.week[n] || '')}</select></label>`).join('')}</div>`;
   bindExtras();
-  $('#tomap').onclick = () => { tab = 'map'; render(); };
+  if (game()) $('#tomap').onclick = () => { tab = 'map'; render(); };
   main.querySelectorAll('[data-week]').forEach(b => b.onclick = () => { picked = b.dataset.week; month = new Date(picked); tab = 'calendar'; render(); });
   if (p && planOk(p)) $('#go').onclick = () => start(p);
   main.querySelectorAll('[data-day]').forEach(s => s.onchange = () => { db.week[s.dataset.day] = s.value; save(); render(); });
@@ -185,7 +185,7 @@ function exercises() {
       ${list.map(e => `<details class="ex" ${fold(e.id)}><summary>${esc(e.name)}</summary>
         ${animTag(e)}
         <p class="muted">${esc(e.desc) || 'Brak opisu.'}</p><p class="muted">Liczone w ${e.type === 't' ? 'sekundach' : 'powtórzeniach'}</p>
-        <p class="muted">${String(ptsOf(e)).replace('.', ',')} pkt za ${e.type === 't' ? 'sekundę' : 'powtórzenie'}</p>
+        ${game() ? `<p class="muted">${String(ptsOf(e)).replace('.', ',')} pkt za ${e.type === 't' ? 'sekundę' : 'powtórzenie'}</p>` : ''}
         ${weighted(e) && maxKg(e.id) ? `<p class="muted">Największy ciężar: ${kgText(maxKg(e.id))} kg</p>` : ''}
         <p>${sprite('flame','#ff8a2a',18)} ok. ${perMin(e)} kcal na minutę (dla Ciebie)</p>
         <button data-id="${e.id}">Edytuj</button></details>`).join('')}</details>` : ''; }).join('');
@@ -201,7 +201,7 @@ function editExercise(orig) {
     <label>Partia<select id="cat">${opts(CATS.map(c=>[c,c]), e.cat)}</select></label>
     <label>Liczone w<select id="type">${opts([['r','powtórzeniach'],['t','sekundach']], e.type)}</select></label>
     <label>Intensywność (do kalorii)<select id="met">${opts([...new Set([2.3,2.8,3,3.5,3.8,4.8,6.5,7.5,11, metOf(e)])].sort((a,b) => a-b).map(m => [String(m), m + ' MET']), String(metOf(e)))}</select></label>
-    <label>Trudność (punkty)<select id="diff">${opts([['','domyślna'], ['1','1 – bardzo łatwe'], ['2','2 – łatwe'], ['3','3 – średnie'], ['4','4 – trudne'], ['5','5 – bardzo trudne']], String(e.diff || ''))}</select></label>
+    <label>Trudność${game() ? ' (punkty)' : ''}<select id="diff">${opts([['','domyślna'], ['1','1 – bardzo łatwe'], ['2','2 – łatwe'], ['3','3 – średnie'], ['4','4 – trudne'], ['5','5 – bardzo trudne']], String(e.diff || ''))}</select></label>
     <div class="card"><p>Potrzebny sprzęt</p>${Object.entries(EQUIP).map(([k,l]) => `<label class="row">${l}<input type="checkbox" data-need="${k}" ${needOf(e).split(' ').includes(k) ? 'checked' : ''}></label>`).join('')}</div>
     <label>Animacja<select id="anim">${opts([...(animOf(e) ? [] : [['', 'brak (na razie)']]), ...db.exercises.filter(x => Object.hasOwn(A, x.id)).map(x => [x.id, x.name])], animOf(e))}</select></label>
     <label>Opis<textarea id="desc" rows="3" maxlength="300">${esc(e.desc)}</textarea></label>
@@ -229,7 +229,7 @@ function historyScreen() {
   main.innerHTML = `<h1>Historia</h1>
     <p class="muted">Treningi łącznie: ${db.history.length} · w ostatnich 7 dniach: ${week}</p>` +
     (db.history.length ? [...db.history].reverse().map(h => `<details class="card">
-      <summary><b>${esc(h.plan)}</b><br><span class="muted">${new Date(h.date).toLocaleString('pl-PL',{dateStyle:'medium',timeStyle:'short'})} · ${clock(h.secs)} · ${kcalOf(h)} kcal · +${fmt(h.xp || 0)} pkt · serie ${h.done}/${h.total}${h.full ? '' : ' · przerwany'}</span></summary>
+      <summary><b>${esc(h.plan)}</b><br><span class="muted">${new Date(h.date).toLocaleString('pl-PL',{dateStyle:'medium',timeStyle:'short'})} · ${clock(h.secs)} · ${kcalOf(h)} kcal${game() ? ` · +${fmt(h.xp || 0)} pkt` : ''} · serie ${h.done}/${h.total}${h.full ? '' : ' · przerwany'}</span></summary>
       <ul>${sets(h).map(l => `<li>${esc(l.name)}, seria ${l.set}: ${logText(l)}</li>`).join('')}</ul>
       <button class="bad" data-del="${h.date}">Usuń wpis</button></details>`).join('') : '<div class="card">Tu pojawią się ukończone treningi.</div>') +
     `<h2>Kopia zapasowa i ustawienia</h2><div class="card">
@@ -302,7 +302,7 @@ function start(plan) {
   });
   W = {plan: plan.name, steps, i: 0, t0: now(), log: []};
   const adv = adventure();
-  if (adv.boss) W.boss = {hp: adv.hp, dmg: adv.dmg};
+  if (game() && adv.boss) W.boss = {hp: adv.hp, dmg: adv.dmg};
   view.hidden = false; document.body.classList.add('training');
   keepAwake(); showStep();
 }
@@ -442,11 +442,11 @@ function finish(full) {
     if (wake) { wake.release().catch(() => {}); wake = null; }
     render();
   };
-  if (!done || (!full && adventure().wins <= journey.wins)) return close();
+  if (!done || (!full && !(game() && adventure().wins > journey.wins))) return close();
   SND.finish(); buzz([300,100,300]);
   view.innerHTML = `<section><div class="check">${sprite('check','#fff',80)}</div><h1>${full ? 'Trening ukończony!' : 'Koniec treningu'}</h1>
     ${stats(rec.secs, rec.kcal, rec.xp)}<p>Wykonane serie: ${done} z ${rec.total}</p>
-    ${victory(journey)}${levelUp(before)}${newBadges(tiers)}</section>
+    ${game() ? victory(journey) + levelUp(before) : ''}${newBadges(tiers)}</section>
     <footer><button class="big ok" id="close">Zamknij</button></footer>`;
   W = {finished: true};
   $('#close').onclick = close;

@@ -71,7 +71,8 @@ function map() {
   };
 }
 
-const mapCard = () => { const a = adventure();
+const mapCard = () => { if (!game()) return '';
+  const a = adventure();
   return `<button class="big mapbtn" id="tomap">${a.boss ? `⚔ ${BOSS.name} czeka!` : `Mapa: trening ${a.stones} / ${STEPS}`}</button>`; };
 
 /* ---------- walka w trakcie treningu ---------- */

@@ -23,7 +23,8 @@ function kcalOf(h) {
   const active = h.log.reduce((a,l) => a + (l.skipped ? 0 : l.secs), 0);
   return Math.round(h.log.reduce((a,l) => a + logKcal(l), 0) + REST_MET * hourly() * Math.max(0, h.secs - active) / 3600);
 }
-const stats = (secs, kcal, xp) => `<div class="stats">${xp === undefined ? '' : `<span class="xp">+${fmt(xp)} pkt</span>`}<span>${sprite('clock','#cfe8ff',30)} ${clock(secs)}</span><span>${sprite('flame','#ff8a2a',30)} ${kcal} kcal</span></div>`;
+const game = () => db.game !== false; // „Świat gry” w profilu
+const stats = (secs, kcal, xp) => `<div class="stats">${xp === undefined || !game() ? '' : `<span class="xp">+${fmt(xp)} pkt</span>`}<span>${sprite('clock','#cfe8ff',30)} ${clock(secs)}</span><span>${sprite('flame','#ff8a2a',30)} ${kcal} kcal</span></div>`;
 function todayCard(done) {
   const sum = f => done.reduce((a,h) => a + f(h), 0);
   return `<div class="card center done">${cheer()}<h2>${done.some(h => h.full) ? 'Trening ukończony!' : 'Trening zaliczony!'}</h2>
@@ -220,7 +221,7 @@ function medalPix(b, tier) {
   return p.outline();
 }
 const badgesCard = () => `<h2>Odznaki</h2><div class="badges">${BADGES.map(b => { const t = tierOf(b);
-  return `<button data-badge="${b.id}" class="${t ? '' : 'locked'}" aria-label="Odznaka ${b.name}: ${t ? TIERS[t-1][0] : 'jeszcze niezdobyta'}">${medal(b, t)}<span>${b.name}</span></button>`; }).join('')}${bossBadge()}</div>`;
+  return `<button data-badge="${b.id}" class="${t ? '' : 'locked'}" aria-label="Odznaka ${b.name}: ${t ? TIERS[t-1][0] : 'jeszcze niezdobyta'}">${medal(b, t)}<span>${b.name}</span></button>`; }).join('')}${game() ? bossBadge() : ''}</div>`;
 function badgeInfo(id) {
   const b = BADGES.find(x => x.id === id), t = tierOf(b);
   dialog(`${b.name}: ${t ? `odznaka ${TIERS[t-1][0]}` : 'jeszcze bez odznaki'}. Twoja najlepsza seria: ${badgeBest(b)}.` +
@@ -236,7 +237,15 @@ function lvlBadge(n) { // pikselowy medal z numerem poziomu
   [...t].forEach((c,i) => [...DIGITS[c]].forEach((b,j) => { if (b === '1') p.set(x0 + i*4 + j%3, 5 + Math.floor(j/3), '#fff'); }));
   return p.svg(32, 32, `class="lvl" role="img" aria-label="Poziom ${n}"`);
 }
-const drawAvatar = () => $('#me').innerHTML = animal(avatarOf()) + lvlBadge(level());
+function shadow(size) { // bez świata gry: prosta sylwetka osoby zamiast awatara
+  const p = new Pix(32,32);
+  p.oval(16,11,6,6.5,'#8c98a8').oval(16,32,12.5,12,'#8c98a8').outline();
+  return p.svg(size || '100%', size || '100%', 'class="shadow" role="img" aria-label="Profil"');
+}
+const drawAvatar = () => {
+  $('[data-tab=map]').hidden = !game();
+  $('#me').innerHTML = game() ? animal(avatarOf()) + lvlBadge(level()) : shadow(44);
+};
 
 function levelBlock() {
   const xp = xpTotal(), n = level(xp), from = lvlXp(n), to = lvlXp(n+1);
@@ -256,14 +265,15 @@ function bmiCard() {
 
 function profile() {
   const field = (id, label, value, hint) => `<label>${label}<input id="${id}" type="number" inputmode="numeric" value="${value || ''}" placeholder="${hint}"></label>`;
-  main.innerHTML = `<h1>Profil</h1><div class="card center">${animal(avatarOf(), 160)}${levelBlock()}</div>
+  main.innerHTML = `<h1>Profil</h1><div class="card center">${game() ? animal(avatarOf(), 160) + levelBlock() : shadow(160)}</div>
+    <div class="card"><label class="row">Świat gry<input type="checkbox" id="game" ${game() ? 'checked' : ''}></label><p class="muted">Mapa i bossy, awatary, poziom i punkty.</p></div>
     <div class="card"><p>Płeć</p><div class="btns">${[['f','Kobieta'],['m','Mężczyzna']].map(([k,l]) => `<button data-sex="${k}" class="${db.sex === k ? 'ok' : ''}" aria-pressed="${db.sex === k}">${l}</button>`).join('')}</div></div>
     <div class="card">${field('height', 'Wzrost (cm)', db.height, 'np. 175')}${field('kg', 'Waga (kg)', db.weight, '70')}<div id="bmi">${bmiCard()}</div></div>
     <div class="card">${field('age', 'Wiek (lata)', db.age, 'do kalorii')}<p class="muted">Kalorie uwzględnią płeć, gdy podasz też wzrost, wagę i wiek. Bez tego liczę je tylko z wagi.</p></div>
     <div class="card"><p>Sprzęt w domu</p>${Object.entries(EQUIP).map(([k,l]) => `<label class="row">${l}<input type="checkbox" data-eq="${k}" ${db.equip[k] ? 'checked' : ''}></label>`).join('')}</div>
     ${badgesCard()}
-    <h2>Wybierz awatar</h2><div class="avatars">${Object.keys(ANIMALS).map(avatarButton).join('')}</div>
-    <p class="muted center">Wersja aplikacji: 22</p>`;
+    ${game() ? `<h2>Wybierz awatar</h2><div class="avatars">${Object.keys(ANIMALS).map(avatarButton).join('')}</div>` : ''}
+    <p class="muted center">Wersja aplikacji: 23</p>`;
   const redo = () => { const y = window.scrollY; save(); profile(); window.scrollTo(0,y); };
   const bind = (id, key, min, max) => $('#'+id).onchange = e => {
     db[key] = e.target.value ? num(e.target.value, min, max) : 0;
@@ -273,7 +283,8 @@ function profile() {
   bind('height', 'height', 100, 250); bind('kg', 'weight', 30, 250); bind('age', 'age', 10, 100);
   main.querySelectorAll('[data-sex]').forEach(b => b.onclick = () => { db.sex = b.dataset.sex; drawAvatar(); redo(); });
   main.querySelectorAll('[data-eq]').forEach(c => c.onchange = () => { db.equip[c.dataset.eq] = c.checked; save(); });
-  $('[data-boss]').onclick = bossInfo;
+  $('#game').onchange = e => { db.game = e.target.checked; save(); drawAvatar(); redo(); };
+  if (game()) $('[data-boss]').onclick = bossInfo;
   main.querySelectorAll('[data-badge]').forEach(b => b.onclick = () => badgeInfo(b.dataset.badge));
   main.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { db.avatar = b.dataset.av; drawAvatar(); redo(); });
 }
