@@ -68,7 +68,8 @@ const SND = {
   done:   () => tone([659,880,1175],.13),
   restEnd:() => tone([880,880,1320],.2),
   tick:   () => tone([440],.1),
-  finish: () => tone([523,659,784,1047],.2)
+  finish: () => tone([523,659,784,1047],.2),
+  hit:    () => tone([196,131,98],.09)
 };
 const buzz = p => navigator.vibrate && navigator.vibrate(p);
 
@@ -80,7 +81,7 @@ function render() {
   drawAvatar();
   if (location.hash !== '#' + tab) window.history.pushState(null, '', '#' + tab);
   document.querySelectorAll('#drawer [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  ({today, calendar, plans, exercises, history: historyScreen, profile})[tab]();
+  ({today, map, calendar, plans, exercises, history: historyScreen, profile})[tab]();
   window.scrollTo(0,0);
 }
 const drawer = $('#drawer');
@@ -102,7 +103,7 @@ function planSummary(p) {
 function today() {
   const d = new Date().getDay(), p = planById(db.week[d]);
   const done = db.history.filter(h => new Date(h.date).toDateString() === new Date().toDateString());
-  main.innerHTML = weekStrip() + `<h1>${DAYS[d]}</h1>` +
+  main.innerHTML = weekStrip() + `<h1>${DAYS[d]}</h1>` + mapCard() +
     (done.length ? todayCard(done) : '') +
     (p && !planOk(p) ? `<div class="card"><h2>${esc(p.name)}</h2><p>Ten plan wymaga sprzętu, którego nie masz zaznaczonego w profilu.</p></div>`
     : p ? `<div class="card"><h2>${esc(p.name)}</h2><p class="muted">${planSummary(p)}</p>
@@ -112,6 +113,7 @@ function today() {
     extras() + `<h2>Mój tydzień</h2><div class="card">${[1,2,3,4,5,6,0].map(n => `<label class="row">${DAYS[n]}
       <select data-day="${n}">${opts([['','odpoczynek'], ...db.plans.filter(p => planOk(p) || p.id === db.week[n]).map(p => [p.id,p.name])], db.week[n] || '')}</select></label>`).join('')}</div>`;
   bindExtras();
+  $('#tomap').onclick = () => { tab = 'map'; render(); };
   main.querySelectorAll('[data-week]').forEach(b => b.onclick = () => { picked = b.dataset.week; month = new Date(picked); tab = 'calendar'; render(); });
   if (p && planOk(p)) $('#go').onclick = () => start(p);
   main.querySelectorAll('[data-day]').forEach(s => s.onchange = () => { db.week[s.dataset.day] = s.value; save(); render(); });
@@ -251,7 +253,7 @@ function historyScreen() {
     try {
       const d = JSON.parse(await e.target.files[0].text());
       const oldLog = h => h.log.every(l => typeof l.name === 'string' && [l.set,l.target,l.secs].every(Number.isFinite) && ['s','powt.'].includes(l.unit) && (l.reps === undefined || Number.isFinite(l.reps)));
-      const newLog = h => typeof h.g === 'string' && Number.isFinite(h.xp) && Object.values(h.w || {}).every(a => Array.isArray(a) && a.every(Number.isFinite)) && h.log.every(([id, ...v]) => safe({id}) && v.every(Number.isFinite));
+      const newLog = h => typeof h.g === 'string' && (h.lx === undefined || Number.isFinite(h.lx)) && Number.isFinite(h.xp) && Object.values(h.w || {}).every(a => Array.isArray(a) && a.every(Number.isFinite)) && h.log.every(([id, ...v]) => safe({id}) && v.every(Number.isFinite));
       // Identyfikatory trafiają do HTML, więc dopuszczamy tylko bezpieczne znaki.
       const safe = x => /^[\w-]+$/.test(x.id);
       const ok = [1,2].includes(d.v) && d.exercises.every(safe) && d.plans.every(p => safe(p) && LEVELS.includes(p.level) &&
@@ -299,13 +301,15 @@ function start(plan) {
     for (let s = 1; s <= it.sets; s++) steps.push({...it, idx, set: s, ex: exById(it.ex)});
   });
   W = {plan: plan.name, steps, i: 0, t0: now(), log: []};
+  const adv = adventure();
+  if (adv.boss) W.boss = {hp: adv.hp, dmg: adv.dmg};
   view.hidden = false; document.body.classList.add('training');
   keepAwake(); showStep();
 }
 
 function frame(inner) {
   view.innerHTML = `<header><button id="quit">✕ Zakończ</button>${bodyIcon(W.steps[Math.min(W.i, W.steps.length-1)].ex.cat, 64)}<span>${W.i+1} / ${W.steps.length}</span></header>
-    <progress max="${W.steps.length}" value="${W.i}"></progress>${inner}`;
+    <progress max="${W.steps.length}" value="${W.i}"></progress>${W.boss ? fightHead(W) : ''}${inner}`;
   $('#quit').onclick = async () => {
     const run = W;
     pausedAt = Date.now();
@@ -322,12 +326,12 @@ function showStep() {
   let began = now() + 3000, last = null; // 3 sekundy na przeczytanie
   const heavy = weighted(s.ex), top = heavy ? maxKg(s.ex.id) : 0;
   let kg = heavy ? lastKg(s.ex, W.log) : undefined;
-  frame(`<section><p class="muted">${s.phase || `${esc(s.ex.cat)} · seria ${s.set} z ${s.sets}`}</p>
-    <h1>${esc(s.ex.name)}</h1>${animTag(s.ex)}<p class="muted">${esc(s.ex.desc)}</p>
+  frame(`${W.boss && W.boss.dmg < W.boss.hp ? bossArt('low') : ''}<section><p class="muted">${s.phase || `${esc(s.ex.cat)} · seria ${s.set} z ${s.sets}`}</p>
+    <h1>${esc(s.ex.name)}</h1>${W.boss ? (s.ex.cat === BOSS.weak ? '<p class="y">SŁABY PUNKT ×2</p>' : '') : `${animTag(s.ex)}<p class="muted">${esc(s.ex.desc)}</p>`}
     ${timed ? `<p class="target">${s.target} s</p>` : `<div class="stepper"><button id="minus" aria-label="Mniej">−</button><div><b id="reps">${s.target}</b><small>powt.${best(s.ex).top ? ` · rekord ${best(s.ex).top}` : ''}</small></div><button id="plus" aria-label="Więcej">+</button></div>`}
     ${heavy ? `<div class="stepper"><button id="kminus" aria-label="Lżej">−</button><div><input id="kg" type="number" inputmode="decimal" step="any" value="${kg}" aria-label="Ciężar w kg"><small>${isBar(s.ex) ? 'kg (cała sztanga)' : ONE_HAND.includes(s.ex.id) ? 'kg' : 'kg na hantel'}${top ? ` · rekord ${kgText(top)}` : ''}</small></div><button id="kplus" aria-label="Ciężej">+</button></div>` : ''}
     <div class="time" id="t"></div></section>
-    <footer><button class="big ok" id="done">✓ Gotowe</button>
+    <footer><button class="big ${W.boss ? 'bad' : 'ok'}" id="done">${W.boss ? '⚔ Atakuj' : '✓ Gotowe'}</button>
     <button class="big" id="skip">Pomiń ćwiczenie</button></footer>`);
   setTime($('#t'), 3);
   let reps = s.target; // można poprawić w trakcie serii
@@ -348,10 +352,15 @@ function showStep() {
   };
   const record = (secs, reps) => {
     W.log.push({id: s.ex.id, name: s.ex.name, set: s.set, target: s.target, reps, unit: unit(s.ex), secs, skipped: false, g: groupOf(s.ex), met: metOf(s.ex), ...(heavy && {kg})});
+    if (W.boss && W.boss.dmg < W.boss.hp) {
+      const d = Math.round(setDamage(s.ex, reps, secs, s.target, heavy ? kg : undefined));
+      W.boss.dmg += d; W.hit = {d, weak: s.ex.cat === BOSS.weak};
+    }
     W.i++;
     if (W.i >= W.steps.length) return finish(true);
     keep();
     if (!timed) return rest(s.rest);
+    if (W.boss) return rest(s.rest);
     frame(`<section><div class="check">${sprite('check','#fff',80)}</div><h1>Zrobione!</h1></section>`);
     const run = W;
     setTimeout(() => { if (W === run) rest(s.rest); }, 1200);
@@ -393,10 +402,12 @@ function showStep() {
 }
 
 function rest(secs) {
+  if (!secs && W.hit) secs = 3; // chwila na zobaczenie trafienia
   if (!secs) return showStep();
   let end = now() + secs*1000, last = null;
   const n = W.steps[W.i];
-  frame(`<section><p class="muted">Przerwa</p><canvas id="glass" width="24" height="32"></canvas><div class="time" id="t"></div>
+  const strike = W.boss ? hitView(W) : '';
+  frame(`${strike}<section><p class="muted">Przerwa</p><canvas id="glass" width="24" height="32"${strike ? ' style="display:none"' : ''}></canvas><div class="time" id="t"></div>
     <p>Następne: <b>${esc(n.ex.name)}</b><br>${n.phase || `seria ${n.set} z ${n.sets}`} · ${n.target} ${unit(n.ex)}</p></section>
     <footer><button class="big" id="more">+15 s</button><button class="big ok" id="next">Pomiń przerwę</button></footer>`);
   let total = secs*1000;
@@ -422,7 +433,7 @@ function finish(full) {
   const done = W.log.filter(l => !l.skipped).length;
   const base = {date: Date.now(), plan: W.plan, secs: Math.round((now() - W.t0)/1000), done, total: W.steps.length, full};
   base.kcal = kcalOf({...base, log: W.log});
-  const before = level(), tiers = BADGES.map(tierOf);
+  const before = level(), tiers = BADGES.map(tierOf), journey = adventure();
   const rec = pack(base, W.log);
   localStorage.removeItem(RUN);
   if (done) { db.history.push(rec); save(); }
@@ -431,11 +442,11 @@ function finish(full) {
     if (wake) { wake.release().catch(() => {}); wake = null; }
     render();
   };
-  if (!full || !done) return close();
+  if (!done || (!full && adventure().wins <= journey.wins)) return close();
   SND.finish(); buzz([300,100,300]);
-  view.innerHTML = `<section><div class="check">${sprite('check','#fff',80)}</div><h1>Trening ukończony!</h1>
+  view.innerHTML = `<section><div class="check">${sprite('check','#fff',80)}</div><h1>${full ? 'Trening ukończony!' : 'Koniec treningu'}</h1>
     ${stats(rec.secs, rec.kcal, rec.xp)}<p>Wykonane serie: ${done} z ${rec.total}</p>
-    ${levelUp(before)}${newBadges(tiers)}</section>
+    ${victory(journey)}${levelUp(before)}${newBadges(tiers)}</section>
     <footer><button class="big ok" id="close">Zamknij</button></footer>`;
   W = {finished: true};
   $('#close').onclick = close;
@@ -450,7 +461,7 @@ function levelUp(before) {
   return `<h2 class="up">Nowy poziom: ${n}!</h2>` + fresh.map(a => `<p>${animal(a, 96)}<br>Odblokowany awatar: ${a}</p>`).join('');
 }
 
-const TABS = ['today','calendar','plans','exercises','history','profile'];
+const TABS = ['today','map','calendar','plans','exercises','history','profile'];
 const fromHash = () => TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
 window.addEventListener('popstate', () => { tab = fromHash(); drawer.hidden = true; render(); });
 tab = fromHash();

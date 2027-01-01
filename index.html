@@ -113,6 +113,33 @@ body{overscroll-behavior-y:contain}
 .list summary{cursor:pointer;padding:8px 0}
 #workout .stepper input{width:130px;margin:0;padding:0;border:0;background:none;color:inherit;font-family:inherit;font-size:2.6rem!important;font-weight:700;line-height:1.1;box-shadow:none;text-align:center;-moz-appearance:textfield}
 #workout .stepper input::-webkit-inner-spin-button{display:none}
+.y{color:#f2c230}
+.mapbtn{border-color:#f2c230;margin-bottom:12px}
+.trail{position:relative;margin:0 0 12px;line-height:0}
+.trail>img{width:100%;height:auto;image-rendering:pixelated}
+.trail>div{position:absolute}.trail>div>svg{width:100%;height:auto}
+.trail .mark{width:44px;transform:translate(-50%,-100%);border:3px solid #fff;background:#1c2127;line-height:0}
+.hp{text-align:left;margin:6px 0}.hp span{float:right}
+.hp .bar{height:18px;background:#0a0d10;border:3px solid #eef2f5;margin-top:4px}
+.hp .bar i{display:block;height:100%;transition:width .6s;background:repeating-linear-gradient(90deg,transparent 0 16px,#0a0d10 16px 18px),linear-gradient(#ff7b6b 0 35%,#e0453a 35% 70%,#9c231c 70%)}
+.bossart{overflow:hidden;border:3px solid #3a4453;line-height:0;flex:none}
+.bossart img{width:100%;height:auto;image-rendering:pixelated}
+.bossart.low{height:min(180px,19vh)}.strike .bossart{height:min(210px,28vh)}
+.bossart.low+section h1{margin:4px 0}.bossart.low+section .y{margin:4px 0}
+.bossart.low img,.strike .bossart img{margin-top:-12%}
+.strike{position:relative;flex:none}
+.bossart.hurt img{animation:hurt .6s steps(6)}
+@keyframes hurt{0%,40%{filter:brightness(2.5) sepia(1) hue-rotate(-40deg) saturate(4)}20%{translate:-8px 0}60%{translate:7px 0}80%{translate:-3px 0}100%{filter:none;translate:0}}
+.strike .burst{position:absolute;left:50%;top:50%;translate:-50% -50%;animation:burst .9s forwards}
+@keyframes burst{0%{scale:.2}40%{scale:1.2;opacity:1}100%{scale:1.4;opacity:0}}
+.strike .dmg{position:absolute;left:14px;top:12px;font-size:3.4rem;color:#fff;text-shadow:3px 3px #9c231c,-2px -2px #000;rotate:-8deg;animation:pop .5s}
+@keyframes pop{0%{scale:2.4;opacity:0}100%{scale:1;opacity:1}}
+.strike .weak{position:absolute;right:8px;bottom:8px;background:#111418;border:3px solid #f2c230;color:#f2c230;padding:2px 8px}
+.coin{display:block;width:72px;height:72px;border-radius:50%!important;overflow:hidden;border:5px solid #f2c230;box-shadow:0 0 0 3px #000,inset 0 0 0 3px #000}
+.coin img{width:150%;margin:-6% 0 0 -25%;image-rendering:pixelated}
+.big-coin{width:192px;height:192px;margin:0 auto}
+.locked .coin,.coin.off{filter:grayscale(1) brightness(.5);border-color:#56606c}
+@media (prefers-reduced-motion:reduce){.bossart.hurt img,.strike .burst,.strike .dmg{animation:none}.strike .burst{opacity:0}}
 </style>
 </head>
 <body>
@@ -121,18 +148,20 @@ body{overscroll-behavior-y:contain}
 <div id="drawer" hidden><div>
   <p class="brand"><img src="logo-figure.png" alt="" width="60" height="44"><b>CALIPP</b></p>
   <button data-tab="today">Dziś</button>
+  <button data-tab="map">Mapa przygody</button>
   <button data-tab="calendar">Kalendarz</button>
   <button data-tab="plans">Plany</button>
   <button data-tab="exercises">Ćwiczenia</button>
   <button data-tab="history">Historia</button>
 </div></div>
 <div id="workout" hidden></div>
-<script src="data.js?v=21"></script>
-<script src="gfx.js?v=21"></script>
-<script src="anim.js?v=21"></script>
-<script src="avatars.js?v=21"></script>
-<script src="xp.js?v=21"></script>
-<script src="ui.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="data.js?v=22"></script>
+<script src="gfx.js?v=22"></script>
+<script src="anim.js?v=22"></script>
+<script src="avatars.js?v=22"></script>
+<script src="xp.js?v=22"></script>
+<script src="ui.js?v=22"></script>
+<script src="adventure.js?v=22"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>

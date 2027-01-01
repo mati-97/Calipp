@@ -220,7 +220,7 @@ function medalPix(b, tier) {
   return p.outline();
 }
 const badgesCard = () => `<h2>Odznaki</h2><div class="badges">${BADGES.map(b => { const t = tierOf(b);
-  return `<button data-badge="${b.id}" class="${t ? '' : 'locked'}" aria-label="Odznaka ${b.name}: ${t ? TIERS[t-1][0] : 'jeszcze niezdobyta'}">${medal(b, t)}<span>${b.name}</span></button>`; }).join('')}</div>`;
+  return `<button data-badge="${b.id}" class="${t ? '' : 'locked'}" aria-label="Odznaka ${b.name}: ${t ? TIERS[t-1][0] : 'jeszcze niezdobyta'}">${medal(b, t)}<span>${b.name}</span></button>`; }).join('')}${bossBadge()}</div>`;
 function badgeInfo(id) {
   const b = BADGES.find(x => x.id === id), t = tierOf(b);
   dialog(`${b.name}: ${t ? `odznaka ${TIERS[t-1][0]}` : 'jeszcze bez odznaki'}. Twoja najlepsza seria: ${badgeBest(b)}.` +
@@ -263,7 +263,7 @@ function profile() {
     <div class="card"><p>Sprzęt w domu</p>${Object.entries(EQUIP).map(([k,l]) => `<label class="row">${l}<input type="checkbox" data-eq="${k}" ${db.equip[k] ? 'checked' : ''}></label>`).join('')}</div>
     ${badgesCard()}
     <h2>Wybierz awatar</h2><div class="avatars">${Object.keys(ANIMALS).map(avatarButton).join('')}</div>
-    <p class="muted center">Wersja aplikacji: 21</p>`;
+    <p class="muted center">Wersja aplikacji: 22</p>`;
   const redo = () => { const y = window.scrollY; save(); profile(); window.scrollTo(0,y); };
   const bind = (id, key, min, max) => $('#'+id).onchange = e => {
     db[key] = e.target.value ? num(e.target.value, min, max) : 0;
@@ -273,6 +273,7 @@ function profile() {
   bind('height', 'height', 100, 250); bind('kg', 'weight', 30, 250); bind('age', 'age', 10, 100);
   main.querySelectorAll('[data-sex]').forEach(b => b.onclick = () => { db.sex = b.dataset.sex; drawAvatar(); redo(); });
   main.querySelectorAll('[data-eq]').forEach(c => c.onchange = () => { db.equip[c.dataset.eq] = c.checked; save(); });
+  $('[data-boss]').onclick = bossInfo;
   main.querySelectorAll('[data-badge]').forEach(b => b.onclick = () => badgeInfo(b.dataset.badge));
   main.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { db.avatar = b.dataset.av; drawAvatar(); redo(); });
 }

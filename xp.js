@@ -15,7 +15,7 @@ const ptsOf = ex => !ex ? 1 : ex.diff ? DIFF[ex.type][ex.diff-1] : PTS[ex.id] ??
 /* poziomy 0–50: 1. poziom = 300 pkt, każdy następny wymaga o 150 pkt więcej niż poprzedni */
 const MAX_LVL = 50;
 const lvlXp = n => 75 * n * (n + 3); // suma punktów potrzebna na poziom n
-const xpTotal = () => db.history.reduce((a,h) => a + (h.xp || 0), 0);
+const xpTotal = () => db.history.reduce((a,h) => a + (h.xp || 0), 0) + adventure().bonus; // + skrzynki i bossy
 function level(xp = xpTotal()) {
   let n = 0;
   while (n < MAX_LVL && xp >= lvlXp(n+1)) n++;
@@ -53,7 +53,7 @@ function lastKg(ex, log = []) { // ostatnio używany ciężar
    -1 oznacza pominiętą serię. Kilogramy leżą osobno w w: {numer pozycji: [kg, kg, …]}. Nazwy ćwiczeń leżą raz w db.ref. */
 function pack(rec, log) {
   const out = [], w = {};
-  let xp = 0;
+  let xp = 0, lx = 0;
   const groups = new Set();
   log.forEach(l => {
     const ex = db.exercises.find(e => l.id ? e.id === l.id : e.name === l.name);
@@ -71,11 +71,13 @@ function pack(rec, log) {
       list.push(l.kg);
     }
     if (l.skipped) return;
-    xp += (type === 't' ? Math.min(l.secs, l.target) : reps) * ptsOf(ex) * (l.kg !== undefined && ex ? loadFactor(ex, l.kg) : 1);
+    const got = (type === 't' ? Math.min(l.secs, l.target) : reps) * ptsOf(ex) * (l.kg !== undefined && ex ? loadFactor(ex, l.kg) : 1);
+    xp += got;
+    if (ex?.cat === 'Nogi') lx += got;
     const g = l.g !== undefined ? l.g : groupOf(ex);
     if (g) groups.add(g);
   });
-  return {...rec, xp: Math.round(xp), g: [...groups].join(' '), log: out, ...(Object.keys(w).length && {w})};
+  return {...rec, xp: Math.round(xp), ...(lx && {lx: Math.round(lx)}), g: [...groups].join(' '), log: out, ...(Object.keys(w).length && {w})};
 }
 function sets(h) { // z powrotem na listę serii
   const list = [];
