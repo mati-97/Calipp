@@ -61,10 +61,10 @@ function map() {
     <div class="mark" style="left:${marker[0]/1.8}%;top:${(marker[1]-10)/3.5}%">${animal(avatarOf(), 44)}</div></div>
     ${a.boss ? `<div class="card">${bossBar(a.hp - a.dmg, a.hp)}${bossArt()}
         <p>Słaby punkt: <b class="y">${BOSS.weak}</b> (obrażenia ×2)</p><p class="muted">Każdy trening rani bossa. Nagroda: medal golema i ${BOSS_XP} pkt.</p>
-        <button class="big bad" id="fight">⚔ Walcz</button></div>`
+        ${doneToday() ? '<p class="y">Dzisiejszy trening zaliczony. Następny atak jutro.</p>' : '<button class="big bad" id="fight">⚔ Walcz</button>'}</div>`
     : `<div class="card"><p>Do bossa zostało: <b class="y">${STEPS - a.stones}</b></p><progress max="${STEPS}" value="${a.stones}"></progress>
         <p class="muted">Kamień za ukończony trening, najwyżej jeden dziennie. Skrzynki po 5, 10 i 15 dają ${CHEST_XP} pkt.</p></div>`}`;
-  if (a.boss) $('#fight').onclick = () => {
+  if ($('#fight')) $('#fight').onclick = () => {
     const p = planById(db.week[new Date().getDay()]);
     if (p && planOk(p)) return start(p);
     tab = 'plans'; render(); say('Wybierz plan i naciśnij Start. Boss już czeka.');

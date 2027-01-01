@@ -108,19 +108,19 @@ function today() {
     (p && !planOk(p) ? `<div class="card"><h2>${esc(p.name)}</h2><p>Ten plan wymaga sprzętu, którego nie masz zaznaczonego w profilu.</p></div>`
     : p ? `<div class="card"><h2>${esc(p.name)}</h2><p class="muted">${planSummary(p)}</p>
       <details class="list"><summary>Pokaż ćwiczenia</summary><ul>${planItems(p).map(i => { const e = exById(i.ex); return `<li>${esc(e.name)}: ${i.sets} × ${i.target} ${unit(e)}</li>`; }).join('')}</ul></details>
-      <button class="big ok" id="go">${done.length ? 'Trenuj jeszcze raz' : 'Start treningu'}</button></div>`
+      ${doneToday() ? '<p class="muted">Dzisiejszy trening zaliczony. Dodatkowy uruchomisz w zakładce „Plany”.</p>' : '<button class="big ok" id="go">Start treningu</button>'}</div>`
     : `<div class="card"><p>Na dziś nie masz przypisanego planu. Przypisz go poniżej albo uruchom dowolny z zakładki „Plany”.</p></div>`) +
     extras() + `<h2>Mój tydzień</h2><div class="card">${[1,2,3,4,5,6,0].map(n => `<label class="row">${DAYS[n]}
       <select data-day="${n}">${opts([['','odpoczynek'], ...db.plans.filter(p => planOk(p) || p.id === db.week[n]).map(p => [p.id,p.name])], db.week[n] || '')}</select></label>`).join('')}</div>`;
   bindExtras();
   if (game()) $('#tomap').onclick = () => { tab = 'map'; render(); };
   main.querySelectorAll('[data-week]').forEach(b => b.onclick = () => { picked = b.dataset.week; month = new Date(picked); tab = 'calendar'; render(); });
-  if (p && planOk(p)) $('#go').onclick = () => start(p);
+  if ($('#go')) $('#go').onclick = () => start(p);
   main.querySelectorAll('[data-day]').forEach(s => s.onchange = () => { db.week[s.dataset.day] = s.value; save(); render(); });
 }
 
 function plans() {
-  main.innerHTML = `<h1>Plany</h1><button class="big" id="add">+ Nowy plan</button>` + extras() +
+  main.innerHTML = `<h1>Plany</h1>${doneToday() ? '<div class="card"><p>Dzisiejszy trening już zaliczony. „Start” uruchomi <b>trening dodatkowy</b>: ' + (game() ? 'bez punktów, mapy i wpisu w historii' : 'bez wpisu w historii') + '.</p></div>' : ''}<button class="big" id="add">+ Nowy plan</button>` + extras() +
     LEVELS.map(l => { const list = db.plans.filter(p => p.level === l && planOk(p)); return list.length ? `<h2>${l}</h2>` + list.map(p => `
       <div class="card"><h3>${esc(p.name)}</h3><p class="muted">${planSummary(p)}</p>
       <div class="btns"><button class="ok" data-go="${p.id}">Start</button><button data-edit="${p.id}">Edytuj</button></div></div>`).join('') : ''; }).join('') +
@@ -300,9 +300,9 @@ function start(plan) {
   [...extra(WARMUP, db.warmup, 'Rozgrzewka'), ...items, ...extra(STRETCH, db.stretch, 'Rozciąganie')].forEach((it, idx) => {
     for (let s = 1; s <= it.sets; s++) steps.push({...it, idx, set: s, ex: exById(it.ex)});
   });
-  W = {plan: plan.name, steps, i: 0, t0: now(), log: []};
+  W = {plan: plan.name, steps, i: 0, t0: now(), log: [], extra: doneToday()};
   const adv = adventure();
-  if (game() && adv.boss) W.boss = {hp: adv.hp, dmg: adv.dmg};
+  if (game() && adv.boss && !W.extra) W.boss = {hp: adv.hp, dmg: adv.dmg};
   view.hidden = false; document.body.classList.add('training');
   keepAwake(); showStep();
 }
@@ -313,7 +313,7 @@ function frame(inner) {
   $('#quit').onclick = async () => {
     const run = W;
     pausedAt = Date.now();
-    const yes = await ask('Zakończyć trening? Wykonane serie zapiszą się w historii.', 'Zakończ', 'Ćwiczę dalej');
+    const yes = await ask(W.extra ? 'Zakończyć trening dodatkowy? Nie zapisuje się w historii.' : 'Zakończyć trening? Wykonane serie zapiszą się w historii.', 'Zakończ', 'Ćwiczę dalej');
     offset += Date.now() - pausedAt; pausedAt = 0;
     if (yes && W === run) finish(false);
   };
@@ -436,7 +436,8 @@ function finish(full) {
   const before = level(), tiers = BADGES.map(tierOf), journey = adventure();
   const rec = pack(base, W.log);
   localStorage.removeItem(RUN);
-  if (done) { db.history.push(rec); save(); }
+  const extra = W.extra;
+  if (done && !extra) { db.history.push(rec); save(); }
   const close = () => {
     W = null; view.hidden = true; document.body.classList.remove('training');
     if (wake) { wake.release().catch(() => {}); wake = null; }
@@ -444,9 +445,9 @@ function finish(full) {
   };
   if (!done || (!full && !(game() && adventure().wins > journey.wins))) return close();
   SND.finish(); buzz([300,100,300]);
-  view.innerHTML = `<section><div class="check">${sprite('check','#fff',80)}</div><h1>${full ? 'Trening ukończony!' : 'Koniec treningu'}</h1>
-    ${stats(rec.secs, rec.kcal, rec.xp)}<p>Wykonane serie: ${done} z ${rec.total}</p>
-    ${game() ? victory(journey) + levelUp(before) : ''}${newBadges(tiers)}</section>
+  view.innerHTML = `<section><div class="check">${sprite('check','#fff',80)}</div><h1>${extra ? 'Trening dodatkowy!' : full ? 'Trening ukończony!' : 'Koniec treningu'}</h1>
+    ${stats(rec.secs, rec.kcal, extra ? undefined : rec.xp)}<p>Wykonane serie: ${done} z ${rec.total}</p>${extra ? '<p class="muted">' + (game() ? 'Nie liczy się do punktów, mapy ani historii.' : 'Nie zapisuje się w historii.') + '</p>' : ''}
+    ${extra ? '' : (game() ? victory(journey) + levelUp(before) : '') + newBadges(tiers)}</section>
     <footer><button class="big ok" id="close">Zamknij</button></footer>`;
   W = {finished: true};
   $('#close').onclick = close;

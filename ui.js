@@ -25,6 +25,8 @@ function kcalOf(h) {
 }
 const game = () => db.game !== false; // „Świat gry” w profilu
 const stats = (secs, kcal, xp) => `<div class="stats">${xp === undefined || !game() ? '' : `<span class="xp">+${fmt(xp)} pkt</span>`}<span>${sprite('clock','#cfe8ff',30)} ${clock(secs)}</span><span>${sprite('flame','#ff8a2a',30)} ${kcal} kcal</span></div>`;
+// jeden liczony trening dziennie; przerwany (full: false) nie blokuje dokończenia
+const doneToday = () => db.history.some(h => h.full && h.done && new Date(h.date).toDateString() === new Date().toDateString());
 function todayCard(done) {
   const sum = f => done.reduce((a,h) => a + f(h), 0);
   return `<div class="card center done">${cheer()}<h2>${done.some(h => h.full) ? 'Trening ukończony!' : 'Trening zaliczony!'}</h2>
@@ -273,7 +275,7 @@ function profile() {
     <div class="card"><p>Sprzęt w domu</p>${Object.entries(EQUIP).map(([k,l]) => `<label class="row">${l}<input type="checkbox" data-eq="${k}" ${db.equip[k] ? 'checked' : ''}></label>`).join('')}</div>
     ${badgesCard()}
     ${game() ? `<h2>Wybierz awatar</h2><div class="avatars">${Object.keys(ANIMALS).map(avatarButton).join('')}</div>` : ''}
-    <p class="muted center">Wersja aplikacji: 24</p>`;
+    <p class="muted center">Wersja aplikacji: 25</p>`;
   const redo = () => { const y = window.scrollY; save(); profile(); window.scrollTo(0,y); };
   const bind = (id, key, min, max) => $('#'+id).onchange = e => {
     db[key] = e.target.value ? num(e.target.value, min, max) : 0;
