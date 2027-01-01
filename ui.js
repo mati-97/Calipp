@@ -275,7 +275,7 @@ function profile() {
     <div class="card"><p>Sprzęt w domu</p>${Object.entries(EQUIP).map(([k,l]) => `<label class="row">${l}<input type="checkbox" data-eq="${k}" ${db.equip[k] ? 'checked' : ''}></label>`).join('')}</div>
     ${badgesCard()}
     ${game() ? `<h2>Wybierz awatar</h2><div class="avatars">${Object.keys(ANIMALS).map(avatarButton).join('')}</div>` : ''}
-    <p class="muted center">Wersja aplikacji: 25</p>`;
+    <p class="muted center">Wersja aplikacji: 26</p>`;
   const redo = () => { const y = window.scrollY; save(); profile(); window.scrollTo(0,y); };
   const bind = (id, key, min, max) => $('#'+id).onchange = e => {
     db[key] = e.target.value ? num(e.target.value, min, max) : 0;
