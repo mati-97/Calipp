@@ -80,7 +80,7 @@ function sprite(name, color = '#eef1f4', size = 24) {
 }
 
 /* sylwetka 40×64 z zaznaczoną partią */
-const MUSCLES = {Klatka:['chest'], Plecy:['back'], Barki:['shoulders'], Ramiona:['arms'], Nogi:['legs'], Brzuch:['abs'],
+const MUSCLES = {Klatka:['chest'], Plecy:['back'], Barki:['shoulders'], Ramiona:['arms'], Biceps:['arms'], Triceps:['arms'], Nogi:['legs'], Brzuch:['abs'],
   Cardio:['chest','abs','shoulders','arms','legs'], Rozgrzewka:['chest','abs','shoulders','arms','legs'], 'Rozciąganie':['chest','abs','shoulders','arms','legs']};
 const bodyCache = {};
 function bodyPix(cat) {

@@ -1,7 +1,7 @@
 const KEY = 'calipp';
 const DAYS = ['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
 const LEVELS = ['Początkujący','Średni','Zaawansowany'];
-const CATS = ['Klatka','Plecy','Barki','Ramiona','Nogi','Brzuch','Cardio','Rozgrzewka','Rozciąganie'];
+const CATS = ['Klatka','Plecy','Barki','Biceps','Triceps','Ramiona','Nogi','Brzuch','Cardio','Rozgrzewka','Rozciąganie'];
 const WARMUP = ['marsz','krazenia','krazenia-bioder','wymachy-nog','sklony-dynamiczne'];
 const STRETCH = ['roz-klatka','roz-uda','roz-tyl','roz-biodra','roz-plecy'];
 
@@ -25,7 +25,13 @@ function upgrade() {
   db.added20 = true;
   db.warmup ??= true; db.stretch ??= true;
   db.equip ??= {};
-  return migrate() || add.length > 0;
+  // dawna grupa „Ramiona” podzielona na biceps i triceps (własne ćwiczenia zostają bez zmian)
+  let split = 0;
+  for (const e of db.exercises) {
+    const cat = e.cat === 'Ramiona' && DEFAULTS().exercises.find(d => d.id === e.id)?.cat;
+    if (cat && cat !== 'Ramiona') { e.cat = cat; split++; }
+  }
+  return migrate() || add.length > 0 || split > 0;
 }
 const migrated = upgrade();
 const save = () => {
@@ -198,7 +204,7 @@ function editExercise(orig) {
   const e = orig || {name: '', cat: CATS[0], type: 'r', desc: ''};
   main.innerHTML = `<h1>${orig ? 'Edycja ćwiczenia' : 'Nowe ćwiczenie'}</h1>
     <label>Nazwa<input id="name" value="${esc(e.name)}" maxlength="60"></label>
-    <label>Partia<select id="cat">${opts(CATS.map(c=>[c,c]), e.cat)}</select></label>
+    <label>Partia<select id="cat">${opts(CATS.filter(c => c !== 'Ramiona' || e.cat === c).map(c=>[c,c]), e.cat)}</select></label>
     <label>Liczone w<select id="type">${opts([['r','powtórzeniach'],['t','sekundach']], e.type)}</select></label>
     <label>Intensywność (do kalorii)<select id="met">${opts([...new Set([2.3,2.8,3,3.5,3.8,4.8,6.5,7.5,11, metOf(e)])].sort((a,b) => a-b).map(m => [String(m), m + ' MET']), String(metOf(e)))}</select></label>
     <label>Trudność${game() ? ' (punkty)' : ''}<select id="diff">${opts([['','domyślna'], ['1','1 – bardzo łatwe'], ['2','2 – łatwe'], ['3','3 – średnie'], ['4','4 – trudne'], ['5','5 – bardzo trudne']], String(e.diff || ''))}</select></label>
